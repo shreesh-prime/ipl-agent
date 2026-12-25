@@ -1,15 +1,17 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Lets GitHub Actions in one repository deploy the IPL agent to Lightsail, using short-lived
-  OpenID Connect credentials instead of stored AWS access keys. Only the master branch of the
+  OpenID Connect credentials instead of stored AWS access keys. Only the deploy job of the
   named repository can assume the role, and the role can only push images to and deploy
   Lightsail container services.
 
 Parameters:
   GitHubRepo:
     Type: String
-    Default: shreesh-prime/ipl-analytics-pipeline
-    Description: owner/name of the repository allowed to deploy
+    Default: shreesh-prime@62585885/ipl-analytics-pipeline@1427760906
+    # GitHub's OIDC subject now carries the owner and repository IDs, so a renamed or
+    # re-created repository with the same name can't use this role.
+    Description: owner@ownerId/name@repoId of the repository allowed to deploy
   CreateOIDCProvider:
     Type: String
     AllowedValues: ["true", "false"]
@@ -49,11 +51,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-              StringLike:
-                # The deploy job runs in the "production" environment on master.
-                token.actions.githubusercontent.com:sub:
-                  - !Sub repo:${GitHubRepo}:ref:refs/heads/master
-                  - !Sub repo:${GitHubRepo}:environment:production
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepo}:environment:production
       Policies:
         - PolicyName: lightsail-container-deploy
           PolicyDocument:
