@@ -1,0 +1,551 @@
+{
+  "timestamp": "20261224-150249",
+  "model": "gpt-6-luna",
+  "prompt_version": "v4-hard_questions",
+  "backend": "snowflake",
+  "summary": {
+    "n": 20,
+    "accuracy": 0.9,
+    "first_try_accuracy": 0.9,
+    "fixed_by_retry": 0,
+    "ran_ok_rate": 1.0,
+    "avg_retries": 0.05,
+    "avg_input_tokens": 144,
+    "avg_output_tokens": 349,
+    "avg_cost_usd": 0.0002,
+    "total_cost_usd": 0.004,
+    "avg_latency_s": 3.75
+  },
+  "results": [
+    {
+      "id": "h01",
+      "question": "Who was the top run scorer in each season from 2022 onwards, and how many runs did each score?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH SEASON_RUNS AS (\n    SELECT SEASON,\n           BATTER,\n           SUM(RUNS) AS TOTAL_RUNS\n    FROM MARTS.BATTER_PHASE_STATS\n    WHERE SEASON >= 2022\n    GROUP BY SEASON, BATTER\n)\nSELECT SEASON,\n       BATTER,\n       TOTAL_RUNS\nFROM SEASON_RUNS\nQUALIFY ROW_NUMBER() OVER (PARTITION BY SEASON ORDER BY TOTAL_RUNS DESC) = 1",
+      "last_problem": null,
+      "input_tokens": 1267,
+      "output_tokens": 254,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.0002537,
+      "latency_s": 3.81,
+      "tags": [
+        "hard",
+        "window",
+        "multi-row"
+      ],
+      "attempts": [
+        {
+          "sql": "WITH SEASON_RUNS AS (\n    SELECT SEASON,\n           BATTER,\n           SUM(RUNS) AS TOTAL_RUNS\n    FROM MARTS.BATTER_PHASE_STATS\n    WHERE SEASON >= 2022\n    GROUP BY SEASON, BATTER\n)\nSELECT SEASON,\n       BATTER,\n       TOTAL_RUNS\nFROM SEASON_RUNS\nQUALIFY ROW_NUMBER() OVER (PARTITION BY SEASON ORDER BY TOTAL_RUNS DESC) = 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h02",
+      "question": "Which batter had the biggest increase in runs from the 2023 season to the 2024 season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH SEASON_RUNS AS (\n    SELECT BATTER,\n           SEASON,\n           SUM(RUNS) AS TOTAL_RUNS\n    FROM MARTS.BATTER_PHASE_STATS\n    WHERE SEASON IN (2023, 2024)\n    GROUP BY BATTER, SEASON\n)\nSELECT BATTER,\n       MAX(IFF(SEASON = 2024, TOTAL_RUNS, NULL))\n         - COALESCE(MAX(IFF(SEASON = 2023, TOTAL_RUNS, NULL)), 0) AS RUNS_INCREASE\nFROM SEASON_RUNS\nGROUP BY BATTER\nHAVING MAX(IFF(SEASON = 2024, TOTAL_RUNS, NULL)) IS NOT NULL\nORDER BY RUNS_INCREASE DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 28,
+      "output_tokens": 702,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00036617,
+      "latency_s": 6.06,
+      "tags": [
+        "hard",
+        "comparison",
+        "pivot"
+      ],
+      "attempts": [
+        {
+          "sql": "WITH SEASON_RUNS AS (\n    SELECT BATTER,\n           SEASON,\n           SUM(RUNS) AS TOTAL_RUNS\n    FROM MARTS.BATTER_PHASE_STATS\n    WHERE SEASON IN (2023, 2024)\n    GROUP BY BATTER, SEASON\n)\nSELECT BATTER,\n       MAX(IFF(SEASON = 2024, TOTAL_RUNS, NULL))\n         - COALESCE(MAX(IFF(SEASON = 2023, TOTAL_RUNS, NULL)), 0) AS RUNS_INCREASE\nFROM SEASON_RUNS\nGROUP BY BATTER\nHAVING MAX(IFF(SEASON = 2024, TOTAL_RUNS, NULL)) IS NOT NULL\nORDER BY RUNS_INCREASE DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h03",
+      "question": "Across the 2021 to 2023 seasons, which bowler took the most wickets among those who bowled at least 300 legal balls with an economy under 8?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT BOWLER,\n       SUM(WICKETS) AS TOTAL_WICKETS,\n       SUM(LEGAL_BALLS) AS TOTAL_LEGAL_BALLS\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE SEASON BETWEEN 2021 AND 2023\nGROUP BY BOWLER\nHAVING SUM(LEGAL_BALLS) >= 300\n   AND 6.0 * SUM(RUNS_CONCEDED) / NULLIF(SUM(LEGAL_BALLS), 0) < 8\nORDER BY TOTAL_WICKETS DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 43,
+      "output_tokens": 264,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00014867000000000003,
+      "latency_s": 3.86,
+      "tags": [
+        "hard",
+        "threshold",
+        "rate"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT BOWLER,\n       SUM(WICKETS) AS TOTAL_WICKETS,\n       SUM(LEGAL_BALLS) AS TOTAL_LEGAL_BALLS\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE SEASON BETWEEN 2021 AND 2023\nGROUP BY BOWLER\nHAVING SUM(LEGAL_BALLS) >= 300\n   AND 6.0 * SUM(RUNS_CONCEDED) / NULLIF(SUM(LEGAL_BALLS), 0) < 8\nORDER BY TOTAL_WICKETS DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h04",
+      "question": "Which players have played in every IPL season from 2008 to 2026?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT PLAYER\nFROM MARTS.PLAYER_SEASONS\nWHERE SEASON BETWEEN 2008 AND 2026\n  AND MATCHES > 0\nGROUP BY PLAYER\nHAVING COUNT(DISTINCT SEASON) = 19",
+      "last_problem": null,
+      "input_tokens": 24,
+      "output_tokens": 207,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00011827,
+      "latency_s": 3.01,
+      "tags": [
+        "hard",
+        "team",
+        "set-answer"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT PLAYER\nFROM MARTS.PLAYER_SEASONS\nWHERE SEASON BETWEEN 2008 AND 2026\n  AND MATCHES > 0\nGROUP BY PLAYER\nHAVING COUNT(DISTINCT SEASON) = 19",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h05",
+      "question": "Who has scored the most runs for franchises that no longer exist?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT B.BATTER,\n       SUM(B.RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS B\nWHERE EXISTS (\n    SELECT 1\n    FROM MARTS.PLAYER_SEASONS P\n    WHERE P.SEASON = B.SEASON\n      AND P.PLAYER = B.BATTER\n      AND (\n          P.TEAM ILIKE '%Deccan%'\n          OR P.TEAM ILIKE '%Kochi%'\n          OR P.TEAM ILIKE '%Pune Warriors%'\n          OR P.TEAM ILIKE '%Gujarat Lions%'\n          OR P.TEAM ILIKE '%Rising Pune%'\n      )\n)\nGROUP BY B.BATTER\nORDER BY TOTAL_RUNS DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 20,
+      "output_tokens": 953,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00049087,
+      "latency_s": 8.28,
+      "tags": [
+        "hard",
+        "team",
+        "join",
+        "world-knowledge"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT B.BATTER,\n       SUM(B.RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS B\nWHERE EXISTS (\n    SELECT 1\n    FROM MARTS.PLAYER_SEASONS P\n    WHERE P.SEASON = B.SEASON\n      AND P.PLAYER = B.BATTER\n      AND (\n          P.TEAM ILIKE '%Deccan%'\n          OR P.TEAM ILIKE '%Kochi%'\n          OR P.TEAM ILIKE '%Pune Warriors%'\n          OR P.TEAM ILIKE '%Gujarat Lions%'\n          OR P.TEAM ILIKE '%Rising Pune%'\n      )\n)\nGROUP BY B.BATTER\nORDER BY TOTAL_RUNS DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h06",
+      "question": "In which season was the league-wide strike rate in the death overs highest relative to the powerplay strike rate?",
+      "correct": false,
+      "first_try_correct": false,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT SEASON,\n       ROUND(\n           (100.0 * SUM(CASE WHEN PHASE = 'Death' THEN RUNS ELSE 0 END)\n                  / NULLIF(SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED ELSE 0 END), 0))\n           /\n           (100.0 * SUM(CASE WHEN PHASE = 'Powerplay' THEN RUNS ELSE 0 END)\n                  / NULLIF(SUM(CASE WHEN PHASE = 'Powerplay' THEN BALLS_FACED ELSE 0 END), 0)),\n           2\n       ) AS DEATH_TO_POWERPLAY_SR_RATIO\nFROM MARTS.BATTER_PHASE_STATS\nGROUP BY SEASON\nHAVING SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED ELSE 0 END) > 0\n   AND SUM(CASE WHEN PHASE = 'Powerplay' THEN BALLS_FACED ELSE 0 END) > 0\nORDER BY DEATH_TO_POWERPLAY_SR_RATIO DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 29,
+      "output_tokens": 516,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00027327,
+      "latency_s": 4.37,
+      "tags": [
+        "hard",
+        "rate",
+        "comparison"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT SEASON,\n       ROUND(\n           (100.0 * SUM(CASE WHEN PHASE = 'Death' THEN RUNS ELSE 0 END)\n                  / NULLIF(SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED ELSE 0 END), 0))\n           /\n           (100.0 * SUM(CASE WHEN PHASE = 'Powerplay' THEN RUNS ELSE 0 END)\n                  / NULLIF(SUM(CASE WHEN PHASE = 'Powerplay' THEN BALLS_FACED ELSE 0 END), 0)),\n           2\n       ) AS DEATH_TO_POWERPLAY_SR_RATIO\nFROM MARTS.BATTER_PHASE_STATS\nGROUP BY SEASON\nHAVING SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED ELSE 0 END) > 0\n   AND SUM(CASE WHEN PHASE = 'Powerplay' THEN BALLS_FACED ELSE 0 END) > 0\nORDER BY DEATH_TO_POWERPLAY_SR_RATIO DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h07",
+      "question": "Among bowlers with at least 50 death-over wickets, who has the highest dot ball percentage in the death overs?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT BOWLER,\n       ROUND(100.0 * SUM(DOT_BALLS) / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS DOT_BALL_PERCENTAGE,\n       SUM(WICKETS) AS TOTAL_WICKETS\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE PHASE = 'Death'\nGROUP BY BOWLER\nHAVING SUM(WICKETS) >= 50\nORDER BY DOT_BALL_PERCENTAGE DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 31,
+      "output_tokens": 155,
+      "cache_read_tokens": 1237,
+      "cost_usd": 9.297e-05,
+      "latency_s": 1.91,
+      "tags": [
+        "hard",
+        "rate",
+        "threshold"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT BOWLER,\n       ROUND(100.0 * SUM(DOT_BALLS) / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS DOT_BALL_PERCENTAGE,\n       SUM(WICKETS) AS TOTAL_WICKETS\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE PHASE = 'Death'\nGROUP BY BOWLER\nHAVING SUM(WICKETS) >= 50\nORDER BY DOT_BALL_PERCENTAGE DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h08",
+      "question": "How many different batters have scored an IPL century?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(DISTINCT BATTER) AS BATTERS_WITH_CENTURY\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 100",
+      "last_problem": null,
+      "input_tokens": 18,
+      "output_tokens": 148,
+      "cache_read_tokens": 1237,
+      "cost_usd": 8.817e-05,
+      "latency_s": 1.91,
+      "tags": [
+        "hard",
+        "innings",
+        "distinct"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT COUNT(DISTINCT BATTER) AS BATTERS_WITH_CENTURY\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 100",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h09",
+      "question": "What was Rohit Sharma's batting average while he played for Deccan Chargers?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT B.BATTER,\n       ROUND(SUM(B.RUNS) / NULLIF(SUM(B.DISMISSALS), 0), 2) AS BATTING_AVERAGE\nFROM MARTS.BATTER_PHASE_STATS AS B\nJOIN MARTS.PLAYER_SEASONS AS P\n  ON B.SEASON = P.SEASON\n AND B.BATTER = P.PLAYER\nWHERE B.BATTER = 'RG Sharma'\n  AND P.TEAM ILIKE '%Deccan%'\nGROUP BY B.BATTER",
+      "last_problem": null,
+      "input_tokens": 206,
+      "output_tokens": 396,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00023097,
+      "latency_s": 4.06,
+      "tags": [
+        "hard",
+        "team",
+        "join",
+        "rate"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT B.BATTER,\n       ROUND(SUM(B.RUNS) / NULLIF(SUM(B.DISMISSALS), 0), 2) AS BATTING_AVERAGE\nFROM MARTS.BATTER_PHASE_STATS AS B\nJOIN MARTS.PLAYER_SEASONS AS P\n  ON B.SEASON = P.SEASON\n AND B.BATTER = P.PLAYER\nWHERE B.BATTER = 'RG Sharma'\n  AND P.TEAM ILIKE '%Deccan%'\nGROUP BY B.BATTER",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h10",
+      "question": "What is the best economy rate any bowler has had in a single season with at least 300 legal balls, and who had it in which season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT BOWLER,\n       SEASON,\n       ROUND(6.0 * SUM(RUNS_CONCEDED) / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS\nGROUP BY BOWLER, SEASON\nHAVING SUM(LEGAL_BALLS) >= 300\nORDER BY ECONOMY\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 38,
+      "output_tokens": 212,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00012217,
+      "latency_s": 2.5,
+      "tags": [
+        "hard",
+        "rate",
+        "season-threshold"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT BOWLER,\n       SEASON,\n       ROUND(6.0 * SUM(RUNS_CONCEDED) / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS\nGROUP BY BOWLER, SEASON\nHAVING SUM(LEGAL_BALLS) >= 300\nORDER BY ECONOMY\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h11",
+      "question": "What share of Royal Challengers Bangalore's runs in 2016 did Kohli and de Villiers score between them?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH TEAM_RUNS AS (\n    SELECT SUM(B.RUNS) AS TOTAL_TEAM_RUNS\n    FROM MARTS.PLAYER_SEASONS P\n    JOIN MARTS.BATTER_PHASE_STATS B\n      ON B.SEASON = P.SEASON\n     AND B.BATTER = P.PLAYER\n    WHERE P.SEASON = 2016\n      AND P.TEAM ILIKE '%Royal Challengers%'\n),\nTARGET_RUNS AS (\n    SELECT SUM(B.RUNS) AS TOTAL_TARGET_RUNS\n    FROM MARTS.PLAYER_SEASONS P\n    JOIN MARTS.BATTER_PHASE_STATS B\n      ON B.SEASON = P.SEASON\n     AND B.BATTER = P.PLAYER\n    WHERE P.SEASON = 2016\n      AND P.TEAM ILIKE '%Royal Challengers%'\n      AND P.PLAYER IN ('V Kohli', 'AB de Villiers')\n)\nSELECT ROUND(100.0 * T.TOTAL_TARGET_RUNS / NULLIF(R.TOTAL_TEAM_RUNS, 0), 2) AS RUN_SHARE_PERCENT\nFROM TARGET_RUNS T\nCROSS JOIN TEAM_RUNS R",
+      "last_problem": null,
+      "input_tokens": 138,
+      "output_tokens": 746,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00039917,
+      "latency_s": 7.16,
+      "tags": [
+        "hard",
+        "team",
+        "join",
+        "share"
+      ],
+      "attempts": [
+        {
+          "sql": "WITH TEAM_RUNS AS (\n    SELECT SUM(B.RUNS) AS TOTAL_TEAM_RUNS\n    FROM MARTS.PLAYER_SEASONS P\n    JOIN MARTS.BATTER_PHASE_STATS B\n      ON B.SEASON = P.SEASON\n     AND B.BATTER = P.PLAYER\n    WHERE P.SEASON = 2016\n      AND P.TEAM ILIKE '%Royal Challengers%'\n),\nTARGET_RUNS AS (\n    SELECT SUM(B.RUNS) AS TOTAL_TARGET_RUNS\n    FROM MARTS.PLAYER_SEASONS P\n    JOIN MARTS.BATTER_PHASE_STATS B\n      ON B.SEASON = P.SEASON\n     AND B.BATTER = P.PLAYER\n    WHERE P.SEASON = 2016\n      AND P.TEAM ILIKE '%Royal Challengers%'\n      AND P.PLAYER IN ('V Kohli', 'AB de Villiers')\n)\nSELECT ROUND(100.0 * T.TOTAL_TARGET_RUNS / NULLIF(R.TOTAL_TEAM_RUNS, 0), 2) AS RUN_SHARE_PERCENT\nFROM TARGET_RUNS T\nCROSS JOIN TEAM_RUNS R",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h12",
+      "question": "What is the most innings of 50 or more any batter has played in a single season, and who did it in which season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT BATTER,\n       YEAR(MATCH_DATE) AS SEASON,\n       COUNT(*) AS INNINGS_50_PLUS\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 50\nGROUP BY BATTER, YEAR(MATCH_DATE)\nORDER BY INNINGS_50_PLUS DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 102,
+      "output_tokens": 295,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00017007,
+      "latency_s": 3.54,
+      "tags": [
+        "hard",
+        "innings",
+        "group-by"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT BATTER,\n       YEAR(MATCH_DATE) AS SEASON,\n       COUNT(*) AS INNINGS_50_PLUS\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 50\nGROUP BY BATTER, YEAR(MATCH_DATE)\nORDER BY INNINGS_50_PLUS DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h13",
+      "question": "How many players have played for both Chennai Super Kings and the Rising Pune franchise?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(*) AS PLAYER_COUNT\nFROM (\n    SELECT PLAYER\n    FROM MARTS.PLAYER_SEASONS\n    GROUP BY PLAYER\n    HAVING COUNT_IF(TEAM ILIKE '%Chennai Super Kings%') > 0\n       AND COUNT_IF(TEAM ILIKE '%Rising Pune%') > 0\n) AS PLAYERS_FOR_BOTH",
+      "last_problem": null,
+      "input_tokens": 23,
+      "output_tokens": 259,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00014417000000000002,
+      "latency_s": 2.67,
+      "tags": [
+        "hard",
+        "team",
+        "franchise-rename",
+        "set"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT COUNT(*) AS PLAYER_COUNT\nFROM (\n    SELECT PLAYER\n    FROM MARTS.PLAYER_SEASONS\n    GROUP BY PLAYER\n    HAVING COUNT_IF(TEAM ILIKE '%Chennai Super Kings%') > 0\n       AND COUNT_IF(TEAM ILIKE '%Rising Pune%') > 0\n) AS PLAYERS_FOR_BOTH",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h14",
+      "question": "What was Bumrah's death-over economy in the seasons where he took at least 20 wickets?",
+      "correct": false,
+      "first_try_correct": false,
+      "retries": 1,
+      "ran": true,
+      "predicted_sql": "WITH QUALIFYING_SEASONS AS (\n    SELECT SEASON\n    FROM MARTS.BOWLER_PHASE_STATS\n    WHERE BOWLER = 'JJ Bumrah'\n    GROUP BY SEASON\n    HAVING SUM(WICKETS) >= 20\n)\nSELECT B.SEASON,\n       ROUND(6.0 * SUM(B.RUNS_CONCEDED) / NULLIF(SUM(B.LEGAL_BALLS), 0), 2) AS ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS B\nJOIN QUALIFYING_SEASONS Q\n  ON B.SEASON = Q.SEASON\nWHERE B.BOWLER = 'JJ Bumrah'\n  AND B.PHASE = 'Death'\nGROUP BY B.SEASON\nORDER BY B.SEASON",
+      "last_problem": null,
+      "input_tokens": 399,
+      "output_tokens": 610,
+      "cache_read_tokens": 2568,
+      "cost_usd": 0.00037058,
+      "latency_s": 6.85,
+      "tags": [
+        "hard",
+        "multi-step",
+        "subquery"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT SEASON,\n       ROUND(6.0 * SUM(RUNS_CONCEDED) / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE BOWLER = 'JJ Bumrah'\n  AND PHASE = 'Death'\nGROUP BY SEASON\nHAVING SUM(WICKETS) >= 20\nORDER BY SEASON",
+          "problem": "The query ran but returned no data (0 rows, or only NULLs, which is what an aggregate over zero matching rows gives). Check player names against the list provided, PHASE values ('Powerplay', 'Middle', 'Death'), seasons, and HAVING thresholds."
+        },
+        {
+          "sql": "WITH QUALIFYING_SEASONS AS (\n    SELECT SEASON\n    FROM MARTS.BOWLER_PHASE_STATS\n    WHERE BOWLER = 'JJ Bumrah'\n    GROUP BY SEASON\n    HAVING SUM(WICKETS) >= 20\n)\nSELECT B.SEASON,\n       ROUND(6.0 * SUM(B.RUNS_CONCEDED) / NULLIF(SUM(B.LEGAL_BALLS), 0), 2) AS ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS B\nJOIN QUALIFYING_SEASONS Q\n  ON B.SEASON = Q.SEASON\nWHERE B.BOWLER = 'JJ Bumrah'\n  AND B.PHASE = 'Death'\nGROUP BY B.SEASON\nORDER BY B.SEASON",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h15",
+      "question": "Which team used the most different players in a single season, and in which season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT TEAM,\n       SEASON,\n       COUNT(DISTINCT PLAYER) AS DIFFERENT_PLAYERS\nFROM MARTS.PLAYER_SEASONS\nGROUP BY TEAM, SEASON\nORDER BY DIFFERENT_PLAYERS DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 24,
+      "output_tokens": 132,
+      "cache_read_tokens": 1237,
+      "cost_usd": 8.077000000000001e-05,
+      "latency_s": 1.7,
+      "tags": [
+        "hard",
+        "team",
+        "group-by"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT TEAM,\n       SEASON,\n       COUNT(DISTINCT PLAYER) AS DIFFERENT_PLAYERS\nFROM MARTS.PLAYER_SEASONS\nGROUP BY TEAM, SEASON\nORDER BY DIFFERENT_PLAYERS DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h16",
+      "question": "How many wickets did Hardik Pandya take for Gujarat Titans?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT SUM(B.WICKETS) AS TOTAL_WICKETS\nFROM MARTS.BOWLER_PHASE_STATS B\nJOIN MARTS.PLAYER_SEASONS P\n  ON B.SEASON = P.SEASON\n AND B.BOWLER = P.PLAYER\nWHERE B.BOWLER = 'HH Pandya'\n  AND P.TEAM ILIKE '%Gujarat Titans%'",
+      "last_problem": null,
+      "input_tokens": 106,
+      "output_tokens": 293,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00016947,
+      "latency_s": 3.78,
+      "tags": [
+        "hard",
+        "team",
+        "join",
+        "name-ambiguity"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT SUM(B.WICKETS) AS TOTAL_WICKETS\nFROM MARTS.BOWLER_PHASE_STATS B\nJOIN MARTS.PLAYER_SEASONS P\n  ON B.SEASON = P.SEASON\n AND B.BOWLER = P.PLAYER\nWHERE B.BOWLER = 'HH Pandya'\n  AND P.TEAM ILIKE '%Gujarat Titans%'",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h17",
+      "question": "Which Mumbai Indians batter has the most ducks while playing for them?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT BF.BATTER,\n       COUNT(*) AS DUCKS\nFROM MARTS.BATTER_FORM BF\nJOIN MARTS.PLAYER_SEASONS PS\n  ON PS.PLAYER = BF.BATTER\n AND PS.SEASON = YEAR(BF.MATCH_DATE)\nWHERE BF.RUNS = 0\n  AND PS.TEAM ILIKE '%Mumbai Indians%'\nGROUP BY BF.BATTER\nORDER BY DUCKS DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 20,
+      "output_tokens": 403,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00021587,
+      "latency_s": 3.93,
+      "tags": [
+        "hard",
+        "innings",
+        "team",
+        "join"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT BF.BATTER,\n       COUNT(*) AS DUCKS\nFROM MARTS.BATTER_FORM BF\nJOIN MARTS.PLAYER_SEASONS PS\n  ON PS.PLAYER = BF.BATTER\n AND PS.SEASON = YEAR(BF.MATCH_DATE)\nWHERE BF.RUNS = 0\n  AND PS.TEAM ILIKE '%Mumbai Indians%'\nGROUP BY BF.BATTER\nORDER BY DUCKS DESC\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h18",
+      "question": "In which phase of the innings has Rashid Khan been most economical over his career?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT PHASE,\n       ROUND(6.0 * SUM(RUNS_CONCEDED) / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE BOWLER = 'Rashid Khan'\nGROUP BY PHASE\nORDER BY ECONOMY\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 253,
+      "output_tokens": 136,
+      "cache_read_tokens": 1237,
+      "cost_usd": 0.00010567,
+      "latency_s": 1.78,
+      "tags": [
+        "hard",
+        "rate",
+        "group-by"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT PHASE,\n       ROUND(6.0 * SUM(RUNS_CONCEDED) / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE BOWLER = 'Rashid Khan'\nGROUP BY PHASE\nORDER BY ECONOMY\nLIMIT 1",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h19",
+      "question": "In how many seasons has Sunil Narine taken at least 15 wickets?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(*) AS SEASONS\nFROM (\n    SELECT SEASON\n    FROM MARTS.BOWLER_PHASE_STATS\n    WHERE BOWLER = 'SP Narine'\n    GROUP BY SEASON\n    HAVING SUM(WICKETS) >= 15\n)",
+      "last_problem": null,
+      "input_tokens": 93,
+      "output_tokens": 140,
+      "cache_read_tokens": 1237,
+      "cost_usd": 9.167000000000001e-05,
+      "latency_s": 1.93,
+      "tags": [
+        "hard",
+        "count",
+        "subquery"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT COUNT(*) AS SEASONS\nFROM (\n    SELECT SEASON\n    FROM MARTS.BOWLER_PHASE_STATS\n    WHERE BOWLER = 'SP Narine'\n    GROUP BY SEASON\n    HAVING SUM(WICKETS) >= 15\n)",
+          "problem": null
+        }
+      ]
+    },
+    {
+      "id": "h20",
+      "question": "Compare the league-wide death-over strike rate in 2008 with 2024.",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT SEASON,\n       ROUND(100.0 * SUM(RUNS) / NULLIF(SUM(BALLS_FACED), 0), 2) AS STRIKE_RATE\nFROM MARTS.BATTER_PHASE_STATS\nWHERE PHASE = 'Death'\n  AND SEASON IN (2008, 2024)\nGROUP BY SEASON\nORDER BY SEASON",
+      "last_problem": null,
+      "input_tokens": 24,
+      "output_tokens": 151,
+      "cache_read_tokens": 1237,
+      "cost_usd": 9.027000000000001e-05,
+      "latency_s": 1.92,
+      "tags": [
+        "hard",
+        "rate",
+        "multi-row"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT SEASON,\n       ROUND(100.0 * SUM(RUNS) / NULLIF(SUM(BALLS_FACED), 0), 2) AS STRIKE_RATE\nFROM MARTS.BATTER_PHASE_STATS\nWHERE PHASE = 'Death'\n  AND SEASON IN (2008, 2024)\nGROUP BY SEASON\nORDER BY SEASON",
+          "problem": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+timestamp,model,prompt_version,backend,n,accuracy,first_try_accuracy,fixed_by_retry,ran_ok_rate,avg_retries,avg_input_tokens,avg_output_tokens,avg_cost_usd,total_cost_usd,avg_latency_s
+20261223-181054,claude-sonnet-5-6,v1,snowflake,30,0.967,0.933,1,1.0,0.03,44,260,0.00286,0.0858,2.2

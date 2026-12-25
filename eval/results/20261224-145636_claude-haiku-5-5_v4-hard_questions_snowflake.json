@@ -1,0 +1,47 @@
+{
+  "timestamp": "20261224-145636",
+  "model": "claude-haiku-5-5",
+  "prompt_version": "v4-hard_questions",
+  "backend": "snowflake",
+  "summary": {
+    "n": 1,
+    "accuracy": 1.0,
+    "first_try_accuracy": 1.0,
+    "fixed_by_retry": 0,
+    "ran_ok_rate": 1.0,
+    "avg_retries": 0,
+    "avg_input_tokens": 20,
+    "avg_output_tokens": 286,
+    "avg_cost_usd": 0.0004,
+    "total_cost_usd": 0.0004,
+    "avg_latency_s": 2.77
+  },
+  "results": [
+    {
+      "id": "h08",
+      "question": "How many different batters have scored an IPL century?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(DISTINCT BATTER) AS BATTERS_WITH_CENTURY\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 100",
+      "last_problem": null,
+      "input_tokens": 20,
+      "output_tokens": 286,
+      "cache_read_tokens": 0,
+      "cost_usd": 0.000401125,
+      "latency_s": 2.77,
+      "tags": [
+        "hard",
+        "innings",
+        "distinct"
+      ],
+      "attempts": [
+        {
+          "sql": "SELECT COUNT(DISTINCT BATTER) AS BATTERS_WITH_CENTURY\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 100",
+          "problem": null
+        }
+      ]
+    }
+  ]
+}

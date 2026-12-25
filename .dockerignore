@@ -1,0 +1,15 @@
+.git
+.env
+keys/
+data/ipl_json/
+data/ipl_json 2/
+data/chunks/
+data/ipl_json.zip
+data/ipl_matches.ndjson
+reports/
+eval/results/
+tableau/
+images/
+**/__pycache__
+*.egg-info
+.venv

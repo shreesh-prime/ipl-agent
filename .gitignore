@@ -1,4 +1,5 @@
 data/ipl_json/
+data/ipl_json 2/
 data/chunks/
 data/ipl_json.zip
 data/ipl_matches.ndjson
@@ -8,3 +9,19 @@ data/ipl_matches.ndjson
 .DS_Store
 .env
 connections.toml
+
+# Agent: secrets and generated output
+keys/
+reports/
+*.p8
+*.pem
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+
+# AI coding tool rules (local only)
+CLAUDE.md

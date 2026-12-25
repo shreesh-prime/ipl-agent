@@ -1,0 +1,123 @@
+# Every push and pull request: run the offline tests and the type check.
+# Pushes to main that pass: build the Docker image and deploy it to the Lightsail container service.
+#
+# One-time setup (see deploy/README.md):
+#   repository variable  AWS_ROLE_ARN       role created by deploy/github-oidc-role.yaml
+#   repository variable  AWS_REGION         e.g. us-west-2 (optional, that's the default)
+#   repository variable  LIGHTSAIL_SERVICE  e.g. ipl-agent (optional, that's the default)
+#   repository secrets   ANTHROPIC_API_KEY, OPENAI_API_KEY
+# Until AWS_ROLE_ARN is set, the deploy job is skipped and only the tests run.
+
+name: CI and deploy
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Tests (offline, scripted model, in-memory database)
+        run: pytest -q
+      - name: Type check
+        run: mypy src
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write  # lets GitHub hand AWS a short-lived identity token (no stored AWS keys)
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
+      SERVICE: ${{ vars.LIGHTSAIL_SERVICE || 'ipl-agent' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install the Lightsail plugin for the AWS CLI
+        run: |
+          sudo curl -fsSL "https://s3.us-west-2.amazonaws.com/lightsailctl/latest/linux-amd64/lightsailctl" \
+            -o /usr/local/bin/lightsailctl
+          sudo chmod +x /usr/local/bin/lightsailctl
+
+      - name: Build the image
+        run: docker build --platform linux/amd64 -t ipl-agent:${{ github.sha }} .
+
+      - name: Push the image to Lightsail
+        id: push
+        run: |
+          out=$(aws lightsail push-container-image --service-name "$SERVICE" --label web \
+                --image "ipl-agent:${{ github.sha }}")
+          echo "$out"
+          image=$(echo "$out" | sed -n 's/.*Refer to this image as "\(.*\)" in deployments.*/\1/p')
+          test -n "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          jq -n --arg image "$IMAGE" --arg ak "$ANTHROPIC_API_KEY" --arg ok "$OPENAI_API_KEY" '{
+            web: {
+              image: $image,
+              ports: {"8080": "HTTP"},
+              environment: {ANTHROPIC_API_KEY: $ak, OPENAI_API_KEY: $ok}
+            }
+          }' > containers.json
+          jq -n '{
+            containerName: "web",
+            containerPort: 8080,
+            healthCheck: {path: "/api/health", intervalSeconds: 30, healthyThreshold: 2, unhealthyThreshold: 3}
+          }' > endpoint.json
+          aws lightsail create-container-service-deployment --service-name "$SERVICE" \
+            --containers file://containers.json --public-endpoint file://endpoint.json > /dev/null
+          rm containers.json
+
+      - name: Wait for the new version to go live
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+        run: |
+          # A failed deployment rolls back to the old version, so check which image is live.
+          sleep 20
+          for i in $(seq 1 40); do
+            read -r state next live < <(aws lightsail get-container-services --service-name "$SERVICE" \
+              --query 'containerServices[0].[state, nextDeployment.state, currentDeployment.containers.web.image]' \
+              --output text)
+            echo "service=$state next=$next live=$live"
+            if [ "$state" = "RUNNING" ] && [ "$next" = "None" ]; then
+              [ "$live" = "$IMAGE" ] && break
+              echo "The new version didn't become healthy and Lightsail rolled back. Check the container logs in the Lightsail console."
+              exit 1
+            fi
+            sleep 15
+          done
+          [ "$live" = "$IMAGE" ] || { echo "Timed out waiting for the deployment."; exit 1; }
+          url=$(aws lightsail get-container-services --service-name "$SERVICE" \
+                --query 'containerServices[0].url' --output text)
+          echo "Site: $url"
+          curl -fsS "${url%/}/api/health"
+          curl -fsS "${url%/}/api/suggestions" > /dev/null

@@ -1,0 +1,421 @@
+# Evaluation set: 40 questions with hand-written gold SQL.
+# q01-q30 are the core set. q31-q40 are a harder tier added after the first eval run,
+# aimed at failure modes: ambiguous names, renamed franchises, and multi-step logic.
+# Every gold query was run and its result checked before being added here.
+# `ordered: true` means row order is part of the answer.
+# Tags: easy / medium / hard, plus the skill being tested.
+
+questions:
+  # ---- Lookups and totals --------------------------------------------------
+  - id: q01
+    question: How many runs has Virat Kohli scored in his IPL career?
+    tags: [easy, total, name-format]
+    sql: |
+      SELECT SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'V Kohli'
+
+  - id: q02
+    question: How many runs did Kohli score in the 2016 season?
+    tags: [easy, total, name-format]
+    sql: |
+      SELECT SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'V Kohli' AND SEASON = 2016
+
+  - id: q03
+    question: Who scored the most runs in the 2023 season, and how many?
+    tags: [easy, top-n]
+    sql: |
+      SELECT BATTER, SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE SEASON = 2023
+      GROUP BY BATTER
+      ORDER BY RUNS DESC
+      LIMIT 1
+
+  - id: q04
+    question: Which bowler has taken the most wickets in IPL history?
+    tags: [easy, top-n]
+    sql: |
+      SELECT BOWLER, SUM(WICKETS) AS WICKETS
+      FROM MARTS.BOWLER_PHASE_STATS
+      GROUP BY BOWLER
+      ORDER BY WICKETS DESC
+      LIMIT 1
+
+  - id: q05
+    question: How many death-over wickets has Jasprit Bumrah taken in his career?
+    tags: [easy, phase-filter, name-format]
+    sql: |
+      SELECT SUM(WICKETS) AS WICKETS
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE BOWLER = 'JJ Bumrah' AND PHASE = 'Death'
+
+  - id: q06
+    question: Who were the top 5 run scorers in the powerplay in 2024?
+    tags: [easy, top-n, phase-filter]
+    sql: |
+      SELECT BATTER, SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE SEASON = 2024 AND PHASE = 'Powerplay'
+      GROUP BY BATTER
+      ORDER BY RUNS DESC
+      LIMIT 5
+
+  - id: q07
+    question: Which season had the most runs scored off the bat, and how many?
+    tags: [easy, top-n]
+    sql: |
+      SELECT SEASON, SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      GROUP BY SEASON
+      ORDER BY RUNS DESC
+      LIMIT 1
+
+  - id: q08
+    question: How many boundaries has AB de Villiers hit in the death overs?
+    tags: [easy, phase-filter, name-format]
+    sql: |
+      SELECT SUM(BOUNDARIES) AS BOUNDARIES
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'AB de Villiers' AND PHASE = 'Death'
+
+  # ---- Rates (ratio of sums) -------------------------------------------------
+  - id: q09
+    question: What is Virat Kohli's career strike rate?
+    tags: [medium, rate]
+    sql: |
+      SELECT ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'V Kohli'
+
+  - id: q10
+    question: Which batter has the highest career strike rate in the death overs, minimum 400 balls faced?
+    tags: [medium, rate, threshold, phase-filter]
+    sql: |
+      SELECT BATTER, ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE PHASE = 'Death'
+      GROUP BY BATTER
+      HAVING SUM(BALLS_FACED) >= 400
+      ORDER BY STRIKE_RATE DESC
+      LIMIT 1
+
+  - id: q11
+    question: Which bowler has the best career economy rate in the death overs, minimum 600 legal balls?
+    tags: [medium, rate, threshold, phase-filter]
+    sql: |
+      SELECT BOWLER, ROUND(6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS), 2) AS ECONOMY
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE PHASE = 'Death'
+      GROUP BY BOWLER
+      HAVING SUM(LEGAL_BALLS) >= 600
+      ORDER BY ECONOMY
+      LIMIT 1
+
+  - id: q12
+    question: What was MS Dhoni's batting average in 2018?
+    tags: [medium, rate, name-format]
+    sql: |
+      SELECT ROUND(SUM(RUNS) / NULLIF(SUM(DISMISSALS), 0), 2) AS BATTING_AVERAGE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'MS Dhoni' AND SEASON = 2018
+
+  - id: q13
+    question: What was Bumrah's economy rate in the powerplay in 2020?
+    tags: [medium, rate, phase-filter, name-format]
+    sql: |
+      SELECT ROUND(6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS), 2) AS ECONOMY
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE BOWLER = 'JJ Bumrah' AND SEASON = 2020 AND PHASE = 'Powerplay'
+
+  - id: q14
+    question: In the middle overs of 2022, which batter had the highest dot ball percentage, minimum 150 balls faced?
+    tags: [medium, rate, threshold, phase-filter]
+    sql: |
+      SELECT BATTER, ROUND(100.0 * SUM(DOT_BALLS) / SUM(BALLS_FACED), 2) AS DOT_PCT
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE SEASON = 2022 AND PHASE = 'Middle'
+      GROUP BY BATTER
+      HAVING SUM(BALLS_FACED) >= 150
+      ORDER BY DOT_PCT DESC
+      LIMIT 1
+
+  - id: q15
+    question: Who had the best bowling average in 2017 among bowlers with at least 15 wickets?
+    tags: [medium, rate, threshold]
+    sql: |
+      SELECT BOWLER, ROUND(SUM(RUNS_CONCEDED) / SUM(WICKETS), 2) AS BOWLING_AVERAGE
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE SEASON = 2017
+      GROUP BY BOWLER
+      HAVING SUM(WICKETS) >= 15
+      ORDER BY BOWLING_AVERAGE
+      LIMIT 1
+
+  - id: q16
+    question: Across all seasons, which batter has the highest boundary percentage in the powerplay, minimum 500 balls faced?
+    tags: [medium, rate, threshold, phase-filter]
+    sql: |
+      SELECT BATTER, ROUND(100.0 * SUM(BOUNDARIES) / SUM(BALLS_FACED), 2) AS BOUNDARY_PCT
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE PHASE = 'Powerplay'
+      GROUP BY BATTER
+      HAVING SUM(BALLS_FACED) >= 500
+      ORDER BY BOUNDARY_PCT DESC
+      LIMIT 1
+
+  # ---- Multi-step and comparisons -------------------------------------------
+  - id: q17
+    question: Which season had the highest scoring rate in the death overs, measured as runs off the bat per over?
+    tags: [hard, rate, phase-filter]
+    sql: |
+      SELECT SEASON, ROUND(6.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS RUNS_PER_OVER
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE PHASE = 'Death'
+      GROUP BY SEASON
+      ORDER BY RUNS_PER_OVER DESC
+      LIMIT 1
+
+  - id: q18
+    question: What is Kohli's career strike rate in each phase of the innings?
+    tags: [hard, rate, group-by]
+    sql: |
+      SELECT PHASE, ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'V Kohli'
+      GROUP BY PHASE
+
+  - id: q19
+    question: How many batters scored at least 500 runs in the 2025 season?
+    tags: [hard, count, subquery]
+    sql: |
+      SELECT COUNT(*) AS BATTERS
+      FROM (
+        SELECT BATTER
+        FROM MARTS.BATTER_PHASE_STATS
+        WHERE SEASON = 2025
+        GROUP BY BATTER
+        HAVING SUM(RUNS) >= 500
+      )
+
+  - id: q20
+    question: How many bowlers have taken 20 or more wickets in a single season at least twice?
+    tags: [hard, count, subquery]
+    sql: |
+      SELECT COUNT(*) AS BOWLERS
+      FROM (
+        SELECT BOWLER
+        FROM (
+          SELECT BOWLER, SEASON
+          FROM MARTS.BOWLER_PHASE_STATS
+          GROUP BY BOWLER, SEASON
+          HAVING SUM(WICKETS) >= 20
+        )
+        GROUP BY BOWLER
+        HAVING COUNT(*) >= 2
+      )
+
+  - id: q21
+    question: Across the 2016 to 2020 seasons combined, which bowler took the most wickets in the death overs?
+    tags: [hard, top-n, range-filter, phase-filter]
+    sql: |
+      SELECT BOWLER, SUM(WICKETS) AS WICKETS
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE SEASON BETWEEN 2016 AND 2020 AND PHASE = 'Death'
+      GROUP BY BOWLER
+      ORDER BY WICKETS DESC
+      LIMIT 1
+
+  - id: q22
+    question: How much higher is Andre Russell's career strike rate in the death overs than in the middle overs?
+    tags: [hard, rate, comparison]
+    sql: |
+      SELECT ROUND(
+        100.0 * SUM(CASE WHEN PHASE = 'Death' THEN RUNS END) / SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED END)
+        - 100.0 * SUM(CASE WHEN PHASE = 'Middle' THEN RUNS END) / SUM(CASE WHEN PHASE = 'Middle' THEN BALLS_FACED END),
+        2) AS SR_DIFFERENCE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'AD Russell'
+
+  # ---- Innings-level data (BATTER_FORM) -------------------------------------
+  - id: q23
+    question: What is Kohli's highest score in a single innings?
+    tags: [medium, innings]
+    sql: |
+      SELECT MAX(RUNS) AS HIGHEST_SCORE
+      FROM MARTS.BATTER_FORM
+      WHERE BATTER = 'V Kohli'
+
+  - id: q24
+    question: What was Rohit Sharma's rolling five-innings strike rate after his most recent innings?
+    tags: [hard, innings, latest-row]
+    sql: |
+      SELECT ROUND(ROLLING_SR_5, 2) AS ROLLING_SR_5
+      FROM MARTS.BATTER_FORM
+      WHERE BATTER = 'RG Sharma'
+      ORDER BY MATCH_DATE DESC
+      LIMIT 1
+
+  - id: q25
+    question: How many centuries (innings of 100 or more runs) have been scored in IPL history?
+    tags: [medium, innings, count]
+    sql: |
+      SELECT COUNT(*) AS CENTURIES
+      FROM MARTS.BATTER_FORM
+      WHERE RUNS >= 100
+
+  - id: q26
+    question: Which batter has the most innings of 50 or more runs?
+    tags: [medium, innings, top-n]
+    sql: |
+      SELECT BATTER, COUNT(*) AS FIFTY_PLUS_INNINGS
+      FROM MARTS.BATTER_FORM
+      WHERE RUNS >= 50
+      GROUP BY BATTER
+      ORDER BY FIFTY_PLUS_INNINGS DESC
+      LIMIT 1
+
+  # ---- Teams (PLAYER_SEASONS) -----------------------------------------------
+  - id: q27
+    question: How many different players did Chennai Super Kings use in the 2024 season?
+    tags: [medium, team]
+    sql: |
+      SELECT COUNT(DISTINCT PLAYER) AS PLAYERS
+      FROM MARTS.PLAYER_SEASONS
+      WHERE TEAM = 'Chennai Super Kings' AND SEASON = 2024
+
+  - id: q28
+    question: Who was Mumbai Indians' top run scorer in 2020?
+    tags: [hard, team, join]
+    sql: |
+      SELECT b.BATTER, SUM(b.RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS b
+      JOIN MARTS.PLAYER_SEASONS p
+        ON p.PLAYER = b.BATTER AND p.SEASON = b.SEASON
+      WHERE p.TEAM = 'Mumbai Indians' AND b.SEASON = 2020
+      GROUP BY b.BATTER
+      ORDER BY RUNS DESC
+      LIMIT 1
+
+  - id: q29
+    question: How many matches did MS Dhoni play for the Pune franchise?
+    tags: [hard, team, franchise-rename]
+    sql: |
+      SELECT SUM(MATCHES) AS MATCHES
+      FROM MARTS.PLAYER_SEASONS
+      WHERE PLAYER = 'MS Dhoni' AND TEAM ILIKE '%Pune%'
+
+  - id: q30
+    question: Which team did Jasprit Bumrah play for in 2023?
+    tags: [hard, team, empty-answer]
+    sql: |
+      SELECT TEAM
+      FROM MARTS.PLAYER_SEASONS
+      WHERE PLAYER = 'JJ Bumrah' AND SEASON = 2023
+
+  # ---- Hard tier: ambiguity, renamed franchises, multi-step -----------------
+  - id: q31
+    question: How many runs did Hardik Pandya score in 2024?
+    tags: [hard, name-ambiguity]
+    sql: |
+      SELECT SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'HH Pandya' AND SEASON = 2024
+
+  - id: q32
+    question: How many different players have played for the Delhi franchise in IPL history?
+    tags: [hard, team, franchise-rename]
+    sql: |
+      SELECT COUNT(DISTINCT PLAYER) AS PLAYERS
+      FROM MARTS.PLAYER_SEASONS
+      WHERE TEAM IN ('Delhi Daredevils', 'Delhi Capitals')
+
+  - id: q33
+    question: In how many seasons has Virat Kohli played for Royal Challengers?
+    tags: [hard, team, franchise-rename]
+    sql: |
+      SELECT COUNT(DISTINCT SEASON) AS SEASONS
+      FROM MARTS.PLAYER_SEASONS
+      WHERE PLAYER = 'V Kohli' AND TEAM ILIKE 'Royal Challengers%'
+
+  - id: q34
+    question: Who has scored the most runs for the Punjab franchise across its whole history?
+    tags: [hard, team, join, franchise-rename]
+    sql: |
+      SELECT b.BATTER, SUM(b.RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS b
+      JOIN MARTS.PLAYER_SEASONS p
+        ON p.PLAYER = b.BATTER AND p.SEASON = b.SEASON
+      WHERE p.TEAM IN ('Kings XI Punjab', 'Punjab Kings')
+      GROUP BY b.BATTER
+      ORDER BY RUNS DESC
+      LIMIT 1
+
+  - id: q35
+    question: Among batters with at least 2000 career runs, who has the highest strike rate?
+    tags: [hard, rate, threshold]
+    sql: |
+      SELECT BATTER, ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+      FROM MARTS.BATTER_PHASE_STATS
+      GROUP BY BATTER
+      HAVING SUM(RUNS) >= 2000
+      ORDER BY STRIKE_RATE DESC
+      LIMIT 1
+
+  - id: q36
+    question: What percentage of all runs off the bat in 2024 were scored in the death overs?
+    tags: [hard, share]
+    sql: |
+      SELECT ROUND(100.0 * SUM(CASE WHEN PHASE = 'Death' THEN RUNS END) / SUM(RUNS), 2) AS DEATH_PCT
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE SEASON = 2024
+
+  - id: q37
+    question: How many different franchises has Dinesh Karthik played for? Count a renamed franchise once.
+    tags: [hard, team, franchise-rename]
+    sql: |
+      SELECT COUNT(DISTINCT CASE TEAM
+          WHEN 'Delhi Daredevils' THEN 'Delhi Capitals'
+          WHEN 'Kings XI Punjab' THEN 'Punjab Kings'
+          WHEN 'Royal Challengers Bangalore' THEN 'Royal Challengers Bengaluru'
+          WHEN 'Rising Pune Supergiants' THEN 'Rising Pune Supergiant'
+          ELSE TEAM END) AS FRANCHISES
+      FROM MARTS.PLAYER_SEASONS
+      WHERE PLAYER = 'KD Karthik'
+
+  - id: q38
+    question: Which bowler conceded the most runs in a single season, in which season, and how many?
+    tags: [hard, top-n, group-by]
+    sql: |
+      SELECT BOWLER, SEASON, SUM(RUNS_CONCEDED) AS RUNS_CONCEDED
+      FROM MARTS.BOWLER_PHASE_STATS
+      GROUP BY BOWLER, SEASON
+      ORDER BY RUNS_CONCEDED DESC
+      LIMIT 1
+
+  - id: q39
+    question: In which season did Bumrah have his best death-over economy, with at least 60 legal death balls that season?
+    tags: [hard, rate, threshold, group-by]
+    sql: |
+      SELECT SEASON
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE BOWLER = 'JJ Bumrah' AND PHASE = 'Death'
+      GROUP BY SEASON
+      HAVING SUM(LEGAL_BALLS) >= 60
+      ORDER BY 6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS)
+      LIMIT 1
+
+  - id: q40
+    question: What was Kohli's strike rate in the season he scored the most runs?
+    tags: [hard, multi-step]
+    sql: |
+      SELECT ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'V Kohli'
+        AND SEASON = (
+          SELECT SEASON FROM MARTS.BATTER_PHASE_STATS
+          WHERE BATTER = 'V Kohli'
+          GROUP BY SEASON ORDER BY SUM(RUNS) DESC LIMIT 1
+        )

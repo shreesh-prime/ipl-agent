@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPL Stats</title>
+<meta name="description" content="Ask about batting, bowling and team stats from every IPL season, 2008 to 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script>
+try { const t = localStorage.getItem("ipl-stats-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<style>
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --ink: #18181b;
+    --muted: #71717a;
+    --faint: #a1a1aa;
+    --line: #e4e4e7;
+    --hover: #f4f4f5;
+    --accent: #dc2626;
+    --on-accent: #ffffff;
+    color-scheme: light;
+    --serif: "Instrument Serif", ui-serif, Georgia, serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #09090b; --surface: #111113; --ink: #fafafa; --muted: #a1a1aa; --faint: #71717a;
+    --line: #27272a; --hover: #18181b; --accent: #f87171; --on-accent: #09090b; color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #09090b; --surface: #111113; --ink: #fafafa; --muted: #a1a1aa; --faint: #71717a;
+    --line: #27272a; --hover: #18181b; --accent: #f87171; --on-accent: #09090b; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.55 Geist, ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "tnum";
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  a { color: inherit; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  header {
+    height: 52px; flex: none; display: flex; align-items: center; gap: 24px;
+    padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--surface);
+  }
+  .mark { font: 400 23px/1 var(--serif); letter-spacing: -0.01em; margin: 0; display: flex; align-items: baseline; gap: 10px; }
+  .mark span { font: 400 12px/1 "Geist Mono", ui-monospace, monospace; color: var(--muted); letter-spacing: 0; }
+  header nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--muted); }
+  header nav a { text-decoration: none; }
+  header nav a:hover, .reset:hover, .theme:hover { color: var(--ink); }
+  .reset, .theme { background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font-size: 13px; }
+  .theme {
+    width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px;
+    border: 1px solid var(--line); margin-left: -4px;
+  }
+  .theme:hover { background: var(--hover); }
+  .theme svg { width: 15px; height: 15px; }
+  .reset[hidden] { display: none; }
+
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 440px) 1fr; }
+
+  .chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--surface); }
+  .thread { flex: 1; overflow-y: auto; }
+
+  .empty { padding: 44px 24px 24px; }
+  .empty h2 { font: 400 44px/1 var(--serif); letter-spacing: -0.02em; margin: 0 0 12px; }
+  .empty h2 em { color: var(--accent); }
+  .empty > p { margin: 0 0 24px; color: var(--muted); max-width: 32ch; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 8px; margin: 0 0 24px; }
+  .facts div { padding: 10px 12px; }
+  .facts div + div { border-left: 1px solid var(--line); }
+  .facts b { display: block; font: 500 17px/1.2 "Geist Mono", ui-monospace, monospace; letter-spacing: -0.02em; }
+  .facts span { font-size: 12px; color: var(--muted); }
+  .try-label { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .try { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .try button {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%;
+    text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line);
+    padding: 12px 0; cursor: pointer; color: var(--ink); transition: padding .15s ease, color .15s ease;
+  }
+  .try button:hover { color: var(--accent); padding-left: 6px; }
+  .try small { flex: none; font: 11px/1 "Geist Mono", ui-monospace, monospace; color: var(--faint); }
+
+  .turn { padding: 20px 24px 22px; border-bottom: 1px solid var(--line); animation: rise .25s ease both; }
+  .turn .q { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .turn .read { font: italic 15px/1.4 var(--serif); color: var(--muted); margin: 0 0 6px; }
+  .turn .a { margin: 0; font-size: 17px; line-height: 1.5; letter-spacing: -0.005em; }
+  .turn .a .fig { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .turn .a.err { color: var(--accent); font-size: 15px; }
+  .ball { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin: 8px 0 4px; animation: bounce .7s ease-in-out infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .ball, .turn { animation: none; } }
+
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 13px; }
+  th, td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { font-weight: 500; color: var(--muted); }
+  td.n, th.n { text-align: right; padding-right: 0; }
+  td.n { font-family: "Geist Mono", ui-monospace, monospace; }
+
+  form { flex: none; display: flex; gap: 8px; padding: 14px 24px 18px; border-top: 1px solid var(--line); }
+  form input {
+    flex: 1; min-width: 0; padding: 11px 14px; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; transition: border-color .15s ease;
+  }
+  form input::placeholder { color: var(--faint); }
+  form input:focus { outline: none; border-color: var(--ink); }
+  form button {
+    padding: 0 18px; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--accent); color: var(--on-accent); font-weight: 500;
+  }
+  form button:disabled { opacity: .5; cursor: default; }
+
+  .side { display: flex; flex-direction: column; min-height: 0; }
+  .tabs { flex: none; display: flex; gap: 24px; padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .tabs button {
+    background: none; border: 0; padding: 12px 0 11px; cursor: pointer; font-size: 13px;
+    color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+  .tabs .ask-tab { display: none; }
+  .panel { flex: 1; min-height: 0; overflow: auto; }
+  .panel[hidden] { display: none; }
+  #dash { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .dash-head h2 { font: 400 26px/1.1 var(--serif); margin: 0; letter-spacing: -0.01em; }
+  .dash-head p { margin: 0; font-size: 13px; color: var(--muted); }
+  #dash[hidden] { display: none; }
+  .frame { flex: 1; min-height: 0; position: relative; }
+  .viz { position: absolute; top: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .viz iframe { position: absolute; top: 0; left: 0; width: 1200px; height: 854px; border: 0; transform-origin: 0 0; }
+
+  .about { max-width: 600px; padding: 32px 24px 48px; }
+  .about h3 { font: 400 22px/1.2 var(--serif); margin: 32px 0 6px; }
+  .about h3:first-child { margin-top: 0; }
+  .about p { margin: 0 0 12px; color: var(--muted); }
+  .about p strong { color: var(--ink); font-weight: 500; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .side { order: -1; flex: none; }
+    .side .panel { display: none; }
+    .tabs .ask-tab { display: block; }
+    .chat { border-right: 0; }
+    body.view-dash .chat, body.view-about .chat { display: none; }
+    body.view-dash main, body.view-about main { grid-template-rows: 1fr; }
+    body.view-dash .side, body.view-about .side { flex: 1; }
+    body.view-dash #dash { display: flex; }
+    body.view-about #about { display: block; }
+    .dash-head p { display: none; }
+    .frame { flex: none; aspect-ratio: 1200 / 854; }
+    header nav a { display: none; }
+    .empty, .turn, form, #dash { padding-left: 16px; padding-right: 16px; }
+    .empty h2 { font-size: 38px; }
+    }
+</style>
+</head>
+<body>
+<header>
+  <h1 class="mark">IPL Stats<span>2008–2026</span></h1>
+  <nav>
+    <button class="reset" id="reset" type="button" hidden>New chat</button>
+    <a href="https://github.com/shreesh-prime/ipl-analytics-pipeline">GitHub</a>
+    <a href="/docs">API</a>
+    <button class="theme" id="theme" type="button"></button>
+  </nav>
+</header>
+
+<main>
+  <section class="chat" aria-label="Questions">
+    <div class="thread" id="thread" aria-live="polite">
+      <div class="empty" id="empty">
+        <h2>Every ball since <em>2008</em>.</h2>
+        <p>Ask about batting, bowling and team stats from every IPL season.</p>
+        <div class="facts">
+          <div><b>1,243</b><span>matches</span></div>
+          <div><b>295,557</b><span>balls</span></div>
+          <div><b>19</b><span>seasons</span></div>
+        </div>
+        <p class="try-label">Try one</p>
+        <ul class="try" id="try"></ul>
+      </div>
+    </div>
+    <form id="form">
+      <label for="q" class="sr-only">Question</label>
+      <input id="q" autocomplete="off" maxlength="300" placeholder="Who took the most wickets in 2023?" required>
+      <button type="submit" id="send">Ask</button>
+    </form>
+  </section>
+
+  <section class="side" aria-label="Dashboard">
+    <div class="tabs" role="tablist">
+      <button class="ask-tab" role="tab" data-view="chat">Ask</button>
+      <button role="tab" data-view="dash">Death overs dashboard</button>
+      <button role="tab" data-view="about">About</button>
+    </div>
+    <div class="panel" id="dash" role="tabpanel">
+      <div class="dash-head">
+        <h2>Who wins the death overs</h2>
+        <p>Overs 16 to 20, every season</p>
+      </div>
+      <div class="frame"><div class="viz"><iframe title="Tableau dashboard: who wins the death overs" loading="lazy"
+        src="https://public.tableau.com/views/IplDeathOversDashboard/IPLDeathOversDashboard?:showVizHome=no&:embed=true&:toolbar=no"></iframe></div></div>
+    </div>
+    <div class="panel" id="about" role="tabpanel" hidden>
+      <article class="about">
+        <h3>The data</h3>
+        <p>Ball-by-ball records of 1,243 IPL matches from <a href="https://cricsheet.org">Cricsheet</a>, modeled in Snowflake into batting and bowling totals by season and phase (powerplay, middle, death) plus each player's team by season. Kohli's totals match the official records in all 17 seasons from 2008 to 2024.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+const thread = document.getElementById("thread");
+const empty = document.getElementById("empty");
+const form = document.getElementById("form");
+const input = document.getElementById("q");
+const send = document.getElementById("send");
+const reset = document.getElementById("reset");
+const STORE = "ipl-stats-chat";
+let saved = [];
+
+// Storage can be full, disabled or blocked (private windows, embedded previews); the chat still works without it.
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; }
+}
+function persist() {
+  try { localStorage.setItem(STORE, JSON.stringify(saved.slice(-20))); } catch {}
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+const numeric = v => typeof v === "number";
+
+function answerLine(text, cls) {
+  const p = el("p", cls);
+  for (const [i, part] of text.split(/(\d[\d,]*(?:\.\d+)?)/).entries()) {
+    if (!part) continue;
+    p.append(i % 2 ? el("span", "fig", part) : document.createTextNode(part));
+  }
+  return p;
+}
+
+function resultTable(d) {
+  if (d.route !== "DATA" || d.rows.length < 2) return null;
+  const nums = d.columns.map((_, i) => d.rows.every(r => r[i] == null || numeric(r[i])));
+  const table = el("table");
+  const head = table.createTHead().insertRow();
+  d.columns.forEach((c, i) => {
+    const th = el("th", nums[i] ? "n" : "", c.toLowerCase().replaceAll("_", " "));
+    head.append(th);
+  });
+  const body = table.createTBody();
+  for (const r of d.rows.slice(0, 10)) {
+    const tr = body.insertRow();
+    r.forEach((v, i) => {
+      const td = tr.insertCell();
+      td.textContent = v == null ? "" : numeric(v) ? v.toLocaleString("en-US") : v;
+      if (nums[i]) td.className = "n";
+    });
+  }
+  return table;
+}
+
+function fill(turn, d) {
+  if (d.assumptions) turn.append(el("p", "read", d.assumptions));
+  turn.append(answerLine(d.answer || "No answer came back. Try rephrasing.", "a"));
+  const t = resultTable(d);
+  if (t) turn.append(t);
+}
+
+function started() {
+  empty.hidden = true;
+  reset.hidden = false;
+  input.placeholder = "Ask a follow-up";
+}
+
+async function ask(question) {
+  empty.hidden = true;
+  const turn = el("div", "turn");
+  turn.append(el("p", "q", question));
+  const wait = el("span", "ball");
+  wait.setAttribute("aria-label", "Looking it up");
+  turn.append(wait);
+  thread.append(turn);
+  thread.scrollTop = thread.scrollHeight;
+  send.disabled = true;
+
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question, history: saved.slice(-4).map(t => ({question: t.question, answer: t.answer}))}),
+    });
+    const d = await res.json();
+    wait.remove();
+    if (!res.ok) {
+      turn.append(el("p", "a err", typeof d.detail === "string" ? d.detail : "Questions need 3 to 300 characters."));
+      return;
+    }
+    fill(turn, d);
+    saved.push({question, answer: d.answer || "", assumptions: d.assumptions, route: d.route,
+                columns: d.columns, rows: d.rows.slice(0, 10)});
+    persist();
+    started();
+  } catch {
+    wait.remove();
+    turn.append(el("p", "a err", "The server didn't respond. Check your connection and try again."));
+  } finally {
+    send.disabled = false;
+    thread.scrollTop = thread.scrollHeight;
+    input.focus();
+  }
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const q = input.value.trim();
+  if (q.length < 3) return;
+  input.value = "";
+  ask(q);
+});
+
+reset.addEventListener("click", () => {
+  saved = [];
+  persist();
+  thread.querySelectorAll(".turn").forEach(t => t.remove());
+  empty.hidden = false;
+  reset.hidden = true;
+  input.placeholder = "Who took the most wickets in 2023?";
+  input.focus();
+});
+
+// The workbook is a fixed 1200 x 850 dashboard, so render it at full size and scale it to the panel.
+const frame = document.querySelector(".frame");
+const box = frame.querySelector(".viz");
+const viz = box.querySelector("iframe");
+new ResizeObserver(() => {
+  const w = frame.clientWidth, h = frame.clientHeight;
+  const scale = Math.min(w / 1200, h / 854);
+  box.style.width = `${1200 * scale}px`;
+  box.style.height = `${854 * scale}px`;
+  box.style.left = `${(w - 1200 * scale) / 2}px`;
+  viz.style.transform = `scale(${scale})`;
+}).observe(frame);
+
+const themeBtn = document.getElementById("theme");
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => (document.documentElement.dataset.theme || (darkQuery.matches ? "dark" : "light")) === "dark";
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>';
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>';
+function labelTheme() {
+  themeBtn.innerHTML = isDark() ? SUN : MOON;
+  themeBtn.setAttribute("aria-label", `Switch to ${isDark() ? "light" : "dark"} mode`);
+}
+themeBtn.addEventListener("click", () => {
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("ipl-stats-theme", next); } catch {}
+  labelTheme();
+});
+darkQuery.addEventListener("change", labelTheme);
+labelTheme();
+
+saved = load();
+for (const t of saved) {
+  const turn = el("div", "turn");
+  turn.style.animation = "none";
+  turn.append(el("p", "q", t.question));
+  fill(turn, t);
+  thread.append(turn);
+}
+if (saved.length) {
+  started();
+  thread.scrollTop = thread.scrollHeight;
+}
+
+fetch("/api/suggestions").then(r => r.json()).then(list => {
+  const box = document.getElementById("try");
+  for (const s of list) {
+    const li = el("li");
+    const b = el("button");
+    b.type = "button";
+    b.append(document.createTextNode(s.q), el("small", "", s.kind));
+    b.addEventListener("click", () => ask(s.q));
+    li.append(b);
+    box.append(li);
+  }
+}).catch(() => {});
+
+const tabs = [...document.querySelectorAll(".tabs button")];
+const wide = matchMedia("(min-width: 901px)");
+function show(view) {
+  if (wide.matches && view === "chat") view = "dash";
+  document.body.classList.remove("view-chat", "view-dash", "view-about");
+  document.body.classList.add(`view-${view}`);
+  tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === view)));
+  document.getElementById("dash").hidden = view !== "dash";
+  document.getElementById("about").hidden = view !== "about";
+}
+tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.view)));
+wide.addEventListener("change", () => show(wide.matches ? "dash" : "chat"));
+show(wide.matches ? "dash" : "chat");
+</script>
+</body>
+</html>

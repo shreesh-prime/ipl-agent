@@ -1,0 +1,333 @@
+# Hard evaluation set: 23 questions added because every model scored 39-40/40 on the core set.
+# These need several steps, joins across tables, season-level thresholds, knowledge of which
+# franchises no longer exist, or set answers with ties. Every gold query was run and checked for ties.
+# None of these overlaps the RAG example bank (scripts/check_example_leakage.py --questions eval/hard_questions.yaml).
+#
+# Questions tagged `ambiguous` have more than one fair reading. The first run on this set showed every
+# model's misses were h02, h06 and h14, each a defensible reading that differed from the gold query. So
+# each ambiguous question lists its other fair readings under alt_sql (any one counts as correct), and
+# the eval separately reports how often the agent *said* which reading it took (assumption_rate_*).
+# h21-h23 were added to give that metric more than three questions. The kinds of ambiguity named in
+# prompt v7 came from studying these misses, so assumption_rate_ambiguous here is optimistic; the
+# false-alarm rate on the 17 clear questions is the more honest check.
+
+questions:
+  - id: h01
+    question: Who was the top run scorer in each season from 2022 onwards, and how many runs did each score?
+    ordered: false
+    tags: [hard, window, multi-row]
+    sql: |
+      SELECT SEASON, BATTER, SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE SEASON >= 2022
+      GROUP BY SEASON, BATTER
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY SEASON ORDER BY SUM(RUNS) DESC) = 1
+
+  - id: h02
+    question: Which batter had the biggest increase in runs from the 2023 season to the 2024 season?
+    tags: [hard, comparison, pivot, ambiguous]
+    # Reading 1: only batters who played both seasons (R Parag, +495).
+    sql: |
+      SELECT BATTER,
+             SUM(CASE WHEN SEASON = 2024 THEN RUNS END) - SUM(CASE WHEN SEASON = 2023 THEN RUNS END) AS INCREASE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE SEASON IN (2023, 2024)
+      GROUP BY BATTER
+      HAVING COUNT(DISTINCT SEASON) = 2
+      ORDER BY INCREASE DESC
+      LIMIT 1
+    # Reading 2: a season not played counts as 0 runs (TM Head, +567).
+    alt_sql:
+      - |
+        SELECT BATTER,
+               SUM(CASE WHEN SEASON = 2024 THEN RUNS ELSE 0 END) - SUM(CASE WHEN SEASON = 2023 THEN RUNS ELSE 0 END) AS INCREASE
+        FROM MARTS.BATTER_PHASE_STATS
+        WHERE SEASON IN (2023, 2024)
+        GROUP BY BATTER
+        ORDER BY INCREASE DESC
+        LIMIT 1
+
+  - id: h03
+    question: Across the 2021 to 2023 seasons, which bowler took the most wickets among those who bowled at least 300 legal balls with an economy under 8?
+    tags: [hard, threshold, rate]
+    sql: |
+      SELECT BOWLER, SUM(WICKETS) AS WICKETS
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE SEASON BETWEEN 2021 AND 2023
+      GROUP BY BOWLER
+      HAVING SUM(LEGAL_BALLS) >= 300 AND 6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS) < 8
+      ORDER BY WICKETS DESC
+      LIMIT 1
+
+  - id: h04
+    question: Which players have played in every IPL season from 2008 to 2026?
+    tags: [hard, team, set-answer]
+    sql: |
+      SELECT PLAYER
+      FROM MARTS.PLAYER_SEASONS
+      GROUP BY PLAYER
+      HAVING COUNT(DISTINCT SEASON) = 19
+
+  - id: h05
+    question: Who has scored the most runs for franchises that no longer exist?
+    tags: [hard, team, join, world-knowledge]
+    sql: |
+      SELECT b.BATTER, SUM(b.RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS b
+      JOIN MARTS.PLAYER_SEASONS p
+        ON p.PLAYER = b.BATTER AND p.SEASON = b.SEASON
+      WHERE p.TEAM IN ('Deccan Chargers', 'Kochi Tuskers Kerala', 'Pune Warriors', 'Gujarat Lions',
+                       'Rising Pune Supergiants', 'Rising Pune Supergiant')
+      GROUP BY b.BATTER
+      ORDER BY RUNS DESC
+      LIMIT 1
+
+  - id: h06
+    question: In which season was the league-wide strike rate in the death overs highest relative to the powerplay strike rate?
+    tags: [hard, rate, comparison, ambiguous]
+    # Reading 1: difference (death SR minus powerplay SR).
+    sql: |
+      SELECT SEASON,
+             ROUND(100.0 * SUM(CASE WHEN PHASE = 'Death' THEN RUNS END) / SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED END)
+                 - 100.0 * SUM(CASE WHEN PHASE = 'Powerplay' THEN RUNS END) / SUM(CASE WHEN PHASE = 'Powerplay' THEN BALLS_FACED END), 2) AS GAP
+      FROM MARTS.BATTER_PHASE_STATS
+      GROUP BY SEASON
+      ORDER BY GAP DESC
+      LIMIT 1
+    # Reading 2: ratio. Same season (2013), but the second column differs.
+    alt_sql:
+      - |
+        SELECT SEASON,
+               ROUND((SUM(CASE WHEN PHASE = 'Death' THEN RUNS END) / SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED END))
+                   / (SUM(CASE WHEN PHASE = 'Powerplay' THEN RUNS END) / SUM(CASE WHEN PHASE = 'Powerplay' THEN BALLS_FACED END)), 3) AS RATIO
+        FROM MARTS.BATTER_PHASE_STATS
+        GROUP BY SEASON
+        ORDER BY RATIO DESC
+        LIMIT 1
+
+  - id: h07
+    question: Among bowlers with at least 50 death-over wickets, who has the highest dot ball percentage in the death overs?
+    tags: [hard, rate, threshold]
+    sql: |
+      SELECT BOWLER, ROUND(100.0 * SUM(DOT_BALLS) / SUM(LEGAL_BALLS), 2) AS DOT_PCT
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE PHASE = 'Death'
+      GROUP BY BOWLER
+      HAVING SUM(WICKETS) >= 50
+      ORDER BY DOT_PCT DESC
+      LIMIT 1
+
+  - id: h08
+    question: How many different batters have scored an IPL century?
+    tags: [hard, innings, distinct]
+    sql: |
+      SELECT COUNT(DISTINCT BATTER) AS BATTERS
+      FROM MARTS.BATTER_FORM
+      WHERE RUNS >= 100
+
+  - id: h09
+    question: What was Rohit Sharma's batting average while he played for Deccan Chargers?
+    tags: [hard, team, join, rate]
+    sql: |
+      SELECT ROUND(SUM(b.RUNS) / NULLIF(SUM(b.DISMISSALS), 0), 2) AS BATTING_AVERAGE
+      FROM MARTS.BATTER_PHASE_STATS b
+      JOIN MARTS.PLAYER_SEASONS p
+        ON p.PLAYER = b.BATTER AND p.SEASON = b.SEASON
+      WHERE b.BATTER = 'RG Sharma' AND p.TEAM = 'Deccan Chargers'
+
+  - id: h10
+    question: What is the best economy rate any bowler has had in a single season with at least 300 legal balls, and who had it in which season?
+    tags: [hard, rate, season-threshold]
+    sql: |
+      SELECT BOWLER, SEASON, ROUND(6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS), 2) AS ECONOMY
+      FROM MARTS.BOWLER_PHASE_STATS
+      GROUP BY BOWLER, SEASON
+      HAVING SUM(LEGAL_BALLS) >= 300
+      ORDER BY ECONOMY
+      LIMIT 1
+
+  - id: h11
+    question: What share of Royal Challengers Bangalore's runs in 2016 did Kohli and de Villiers score between them?
+    tags: [hard, team, join, share]
+    sql: |
+      WITH team_runs AS (
+        SELECT b.BATTER, SUM(b.RUNS) AS RUNS
+        FROM MARTS.BATTER_PHASE_STATS b
+        JOIN MARTS.PLAYER_SEASONS p
+          ON p.PLAYER = b.BATTER AND p.SEASON = b.SEASON
+        WHERE p.TEAM = 'Royal Challengers Bangalore' AND b.SEASON = 2016
+        GROUP BY b.BATTER
+      )
+      SELECT ROUND(100.0 * SUM(CASE WHEN BATTER IN ('V Kohli', 'AB de Villiers') THEN RUNS END) / SUM(RUNS), 2) AS SHARE_PCT
+      FROM team_runs
+
+  - id: h12
+    question: What is the most innings of 50 or more any batter has played in a single season, and who did it in which season?
+    tags: [hard, innings, group-by]
+    sql: |
+      SELECT BATTER, YEAR(MATCH_DATE) AS SEASON, COUNT(*) AS FIFTY_PLUS
+      FROM MARTS.BATTER_FORM
+      WHERE RUNS >= 50
+      GROUP BY BATTER, YEAR(MATCH_DATE)
+      ORDER BY FIFTY_PLUS DESC
+      LIMIT 1
+
+  - id: h13
+    question: How many players have played for both Chennai Super Kings and the Rising Pune franchise?
+    tags: [hard, team, franchise-rename, set]
+    sql: |
+      SELECT COUNT(*) AS PLAYERS
+      FROM (
+        SELECT PLAYER FROM MARTS.PLAYER_SEASONS WHERE TEAM = 'Chennai Super Kings'
+        INTERSECT
+        SELECT PLAYER FROM MARTS.PLAYER_SEASONS WHERE TEAM IN ('Rising Pune Supergiants', 'Rising Pune Supergiant')
+      )
+
+  - id: h14
+    question: What was Bumrah's death-over economy in the seasons where he took at least 20 wickets?
+    tags: [hard, multi-step, subquery, ambiguous]
+    # Reading 1: one combined figure across those seasons.
+    sql: |
+      SELECT ROUND(6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS), 2) AS ECONOMY
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE BOWLER = 'JJ Bumrah' AND PHASE = 'Death'
+        AND SEASON IN (
+          SELECT SEASON FROM MARTS.BOWLER_PHASE_STATS
+          WHERE BOWLER = 'JJ Bumrah'
+          GROUP BY SEASON
+          HAVING SUM(WICKETS) >= 20
+        )
+    # Reading 2: one figure per qualifying season.
+    alt_sql:
+      - |
+        SELECT SEASON, ROUND(6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS), 2) AS ECONOMY
+        FROM MARTS.BOWLER_PHASE_STATS
+        WHERE BOWLER = 'JJ Bumrah' AND PHASE = 'Death'
+          AND SEASON IN (
+            SELECT SEASON FROM MARTS.BOWLER_PHASE_STATS
+            WHERE BOWLER = 'JJ Bumrah'
+            GROUP BY SEASON
+            HAVING SUM(WICKETS) >= 20
+          )
+        GROUP BY SEASON
+
+  - id: h15
+    question: Which team used the most different players in a single season, and in which season?
+    tags: [hard, team, group-by]
+    sql: |
+      SELECT TEAM, SEASON, COUNT(DISTINCT PLAYER) AS PLAYERS
+      FROM MARTS.PLAYER_SEASONS
+      GROUP BY TEAM, SEASON
+      ORDER BY PLAYERS DESC
+      LIMIT 1
+
+  - id: h16
+    question: How many wickets did Hardik Pandya take for Gujarat Titans?
+    tags: [hard, team, join, name-ambiguity]
+    sql: |
+      SELECT SUM(b.WICKETS) AS WICKETS
+      FROM MARTS.BOWLER_PHASE_STATS b
+      JOIN MARTS.PLAYER_SEASONS p
+        ON p.PLAYER = b.BOWLER AND p.SEASON = b.SEASON
+      WHERE b.BOWLER = 'HH Pandya' AND p.TEAM = 'Gujarat Titans'
+
+  - id: h17
+    question: Which Mumbai Indians batter has the most ducks while playing for them?
+    tags: [hard, innings, team, join]
+    sql: |
+      SELECT f.BATTER, COUNT(*) AS DUCKS
+      FROM MARTS.BATTER_FORM f
+      JOIN MARTS.PLAYER_SEASONS p
+        ON p.PLAYER = f.BATTER AND p.SEASON = YEAR(f.MATCH_DATE)
+      WHERE p.TEAM = 'Mumbai Indians' AND f.RUNS = 0
+      GROUP BY f.BATTER
+      ORDER BY DUCKS DESC
+      LIMIT 1
+
+  - id: h18
+    question: In which phase of the innings has Rashid Khan been most economical over his career?
+    tags: [hard, rate, group-by]
+    sql: |
+      SELECT PHASE
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE BOWLER = 'Rashid Khan'
+      GROUP BY PHASE
+      ORDER BY 6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS)
+      LIMIT 1
+
+  - id: h19
+    question: In how many seasons has Sunil Narine taken at least 15 wickets?
+    tags: [hard, count, subquery]
+    sql: |
+      SELECT COUNT(*) AS SEASONS
+      FROM (
+        SELECT SEASON FROM MARTS.BOWLER_PHASE_STATS
+        WHERE BOWLER = 'SP Narine'
+        GROUP BY SEASON
+        HAVING SUM(WICKETS) >= 15
+      )
+
+  - id: h20
+    question: Compare the league-wide death-over strike rate in 2008 with 2024.
+    tags: [hard, rate, multi-row]
+    sql: |
+      SELECT SEASON, ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE PHASE = 'Death' AND SEASON IN (2008, 2024)
+      GROUP BY SEASON
+
+  - id: h21
+    question: How many runs did Kohli score in 2016 and 2017?
+    tags: [ambiguous, total-or-each]
+    # Reading 1: the two seasons combined.
+    sql: |
+      SELECT SUM(RUNS) AS RUNS
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'V Kohli' AND SEASON IN (2016, 2017)
+    # Reading 2: each season separately.
+    alt_sql:
+      - |
+        SELECT SEASON, SUM(RUNS) AS RUNS
+        FROM MARTS.BATTER_PHASE_STATS
+        WHERE BATTER = 'V Kohli' AND SEASON IN (2016, 2017)
+        GROUP BY SEASON
+
+  - id: h22
+    question: How did Dhoni's strike rate change from 2018 to 2023?
+    tags: [ambiguous, rate, comparison]
+    # Reading 1: both seasons' strike rates side by side.
+    sql: |
+      SELECT SEASON, ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+      FROM MARTS.BATTER_PHASE_STATS
+      WHERE BATTER = 'MS Dhoni' AND SEASON IN (2018, 2023)
+      GROUP BY SEASON
+    # Reading 2: the change as one number.
+    alt_sql:
+      - |
+        SELECT ROUND(100.0 * SUM(CASE WHEN SEASON = 2023 THEN RUNS END) / SUM(CASE WHEN SEASON = 2023 THEN BALLS_FACED END)
+                   - 100.0 * SUM(CASE WHEN SEASON = 2018 THEN RUNS END) / SUM(CASE WHEN SEASON = 2018 THEN BALLS_FACED END), 2) AS CHANGE
+        FROM MARTS.BATTER_PHASE_STATS
+        WHERE BATTER = 'MS Dhoni'
+      # Reading 3: every season from 2018 through 2023 (added after Sonnet gave this reading).
+      - |
+        SELECT SEASON, ROUND(100.0 * SUM(RUNS) / SUM(BALLS_FACED), 2) AS STRIKE_RATE
+        FROM MARTS.BATTER_PHASE_STATS
+        WHERE BATTER = 'MS Dhoni' AND SEASON BETWEEN 2018 AND 2023
+        GROUP BY SEASON
+
+  - id: h23
+    question: How does Rashid Khan's economy in the powerplay compare with the death overs?
+    tags: [ambiguous, rate, comparison]
+    # Reading 1: both phases' economy rates.
+    sql: |
+      SELECT PHASE, ROUND(6.0 * SUM(RUNS_CONCEDED) / SUM(LEGAL_BALLS), 2) AS ECONOMY
+      FROM MARTS.BOWLER_PHASE_STATS
+      WHERE BOWLER = 'Rashid Khan' AND PHASE IN ('Powerplay', 'Death')
+      GROUP BY PHASE
+    # Reading 2: the difference as one number.
+    alt_sql:
+      - |
+        SELECT ROUND(6.0 * SUM(CASE WHEN PHASE = 'Death' THEN RUNS_CONCEDED END) / SUM(CASE WHEN PHASE = 'Death' THEN LEGAL_BALLS END)
+                   - 6.0 * SUM(CASE WHEN PHASE = 'Powerplay' THEN RUNS_CONCEDED END) / SUM(CASE WHEN PHASE = 'Powerplay' THEN LEGAL_BALLS END), 2) AS DIFFERENCE
+        FROM MARTS.BOWLER_PHASE_STATS
+        WHERE BOWLER = 'Rashid Khan'

@@ -1,0 +1,820 @@
+{
+  "timestamp": "20261223-182037",
+  "model": "claude-sonnet-5-6",
+  "prompt_version": "v1",
+  "backend": "snowflake",
+  "summary": {
+    "n": 40,
+    "accuracy": 1.0,
+    "first_try_accuracy": 0.975,
+    "fixed_by_retry": 1,
+    "ran_ok_rate": 1.0,
+    "avg_retries": 0.03,
+    "avg_input_tokens": 41,
+    "avg_output_tokens": 260,
+    "avg_cost_usd": 0.00278,
+    "total_cost_usd": 0.1113,
+    "avg_latency_s": 2.14
+  },
+  "results": [
+    {
+      "id": "q01",
+      "question": "How many runs has Virat Kohli scored in his IPL career?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    SUM(RUNS) AS CAREER_RUNS\nFROM MARTS.BATTER_PHASE_STATS\nWHERE BATTER = 'V Kohli'\nGROUP BY BATTER",
+      "last_problem": null,
+      "input_tokens": 27,
+      "output_tokens": 133,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0014799000000000001,
+      "latency_s": 1.61,
+      "tags": [
+        "easy",
+        "total",
+        "name-format"
+      ]
+    },
+    {
+      "id": "q02",
+      "question": "How many runs did Kohli score in the 2016 season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT BATTER, SUM(RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS\nWHERE SEASON = 2016\n  AND BATTER = 'V Kohli'\nGROUP BY BATTER",
+      "last_problem": null,
+      "input_tokens": 24,
+      "output_tokens": 169,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0018339,
+      "latency_s": 2.09,
+      "tags": [
+        "easy",
+        "total",
+        "name-format"
+      ]
+    },
+    {
+      "id": "q03",
+      "question": "Who scored the most runs in the 2023 season, and how many?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    SUM(RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS\nWHERE SEASON = 2023\nGROUP BY BATTER\nQUALIFY RANK() OVER (ORDER BY SUM(RUNS) DESC) = 1\nORDER BY BATTER",
+      "last_problem": null,
+      "input_tokens": 26,
+      "output_tokens": 173,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0018779,
+      "latency_s": 1.71,
+      "tags": [
+        "easy",
+        "top-n"
+      ]
+    },
+    {
+      "id": "q04",
+      "question": "Which bowler has taken the most wickets in IPL history?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BOWLER,\n    SUM(WICKETS) AS TOTAL_WICKETS\nFROM MARTS.BOWLER_PHASE_STATS\nGROUP BY BOWLER\nQUALIFY RANK() OVER (ORDER BY SUM(WICKETS) DESC) = 1\nORDER BY BOWLER",
+      "last_problem": null,
+      "input_tokens": 25,
+      "output_tokens": 174,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0018859,
+      "latency_s": 1.52,
+      "tags": [
+        "easy",
+        "top-n"
+      ]
+    },
+    {
+      "id": "q05",
+      "question": "How many death-over wickets has Jasprit Bumrah taken in his career?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BOWLER,\n    SUM(WICKETS) AS DEATH_OVER_WICKETS\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE BOWLER = 'JJ Bumrah'\n  AND PHASE = 'Death'\nGROUP BY BOWLER",
+      "last_problem": null,
+      "input_tokens": 31,
+      "output_tokens": 159,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0017479000000000001,
+      "latency_s": 1.44,
+      "tags": [
+        "easy",
+        "phase-filter",
+        "name-format"
+      ]
+    },
+    {
+      "id": "q06",
+      "question": "Who were the top 5 run scorers in the powerplay in 2024?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    RUNS,\n    BALLS_FACED,\n    ROUND(RUNS * 100.0 / NULLIF(BALLS_FACED, 0), 2) AS STRIKE_RATE\nFROM MARTS.BATTER_PHASE_STATS\nWHERE SEASON = 2024\n  AND PHASE = 'Powerplay'\nORDER BY RUNS DESC, BALLS_FACED ASC, BATTER\nLIMIT 5",
+      "last_problem": null,
+      "input_tokens": 29,
+      "output_tokens": 258,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0027339,
+      "latency_s": 2.45,
+      "tags": [
+        "easy",
+        "top-n",
+        "phase-filter"
+      ]
+    },
+    {
+      "id": "q07",
+      "question": "Which season had the most runs scored off the bat, and how many?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    SEASON,\n    SUM(RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS\nGROUP BY SEASON\nQUALIFY RANK() OVER (ORDER BY SUM(RUNS) DESC) = 1\nORDER BY SEASON",
+      "last_problem": null,
+      "input_tokens": 25,
+      "output_tokens": 168,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0018259,
+      "latency_s": 1.53,
+      "tags": [
+        "easy",
+        "top-n"
+      ]
+    },
+    {
+      "id": "q08",
+      "question": "How many boundaries has AB de Villiers hit in the death overs?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT SUM(BOUNDARIES) AS DEATH_OVERS_BOUNDARIES\nFROM MARTS.BATTER_PHASE_STATS\nWHERE BATTER = 'AB de Villiers'\n  AND PHASE = 'Death'",
+      "last_problem": null,
+      "input_tokens": 28,
+      "output_tokens": 125,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0014019000000000002,
+      "latency_s": 1.35,
+      "tags": [
+        "easy",
+        "phase-filter",
+        "name-format"
+      ]
+    },
+    {
+      "id": "q09",
+      "question": "What is Virat Kohli's career strike rate?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    SUM(RUNS) AS CAREER_RUNS,\n    SUM(BALLS_FACED) AS CAREER_BALLS_FACED,\n    ROUND(SUM(RUNS) * 100.0 / NULLIF(SUM(BALLS_FACED), 0), 2) AS CAREER_STRIKE_RATE\nFROM MARTS.BATTER_PHASE_STATS\nWHERE BATTER = 'V Kohli'\nGROUP BY BATTER",
+      "last_problem": null,
+      "input_tokens": 22,
+      "output_tokens": 252,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0026599,
+      "latency_s": 2.51,
+      "tags": [
+        "medium",
+        "rate"
+      ]
+    },
+    {
+      "id": "q10",
+      "question": "Which batter has the highest career strike rate in the death overs, minimum 400 balls faced?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    SUM(RUNS) AS RUNS,\n    SUM(BALLS_FACED) AS BALLS_FACED,\n    ROUND(SUM(RUNS) * 100.0 / SUM(BALLS_FACED), 2) AS STRIKE_RATE\nFROM MARTS.BATTER_PHASE_STATS\nWHERE PHASE = 'Death'\nGROUP BY BATTER\nHAVING SUM(BALLS_FACED) >= 400\nQUALIFY RANK() OVER (ORDER BY SUM(RUNS) * 1.0 / SUM(BALLS_FACED) DESC) = 1",
+      "last_problem": null,
+      "input_tokens": 36,
+      "output_tokens": 310,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0032679000000000002,
+      "latency_s": 2.45,
+      "tags": [
+        "medium",
+        "rate",
+        "threshold",
+        "phase-filter"
+      ]
+    },
+    {
+      "id": "q11",
+      "question": "Which bowler has the best career economy rate in the death overs, minimum 600 legal balls?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BOWLER,\n    SUM(LEGAL_BALLS) AS LEGAL_BALLS,\n    SUM(RUNS_CONCEDED) AS RUNS_CONCEDED,\n    ROUND(SUM(RUNS_CONCEDED) * 6.0 / SUM(LEGAL_BALLS), 2) AS ECONOMY_RATE\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE PHASE = 'Death'\nGROUP BY BOWLER\nHAVING SUM(LEGAL_BALLS) >= 600\nQUALIFY RANK() OVER (ORDER BY SUM(RUNS_CONCEDED) * 6.0 / SUM(LEGAL_BALLS)) = 1",
+      "last_problem": null,
+      "input_tokens": 36,
+      "output_tokens": 337,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0035379,
+      "latency_s": 2.59,
+      "tags": [
+        "medium",
+        "rate",
+        "threshold",
+        "phase-filter"
+      ]
+    },
+    {
+      "id": "q12",
+      "question": "What was MS Dhoni's batting average in 2018?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    SEASON,\n    SUM(RUNS) AS RUNS,\n    SUM(DISMISSALS) AS DISMISSALS,\n    ROUND(SUM(RUNS) / NULLIF(SUM(DISMISSALS), 0), 2) AS BATTING_AVERAGE\nFROM MARTS.BATTER_PHASE_STATS\nWHERE BATTER = 'MS Dhoni'\n  AND SEASON = 2018\nGROUP BY BATTER, SEASON",
+      "last_problem": null,
+      "input_tokens": 24,
+      "output_tokens": 236,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0025039,
+      "latency_s": 1.86,
+      "tags": [
+        "medium",
+        "rate",
+        "name-format"
+      ]
+    },
+    {
+      "id": "q13",
+      "question": "What was Bumrah's economy rate in the powerplay in 2020?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    SEASON,\n    BOWLER,\n    PHASE,\n    LEGAL_BALLS,\n    RUNS_CONCEDED,\n    ROUND(RUNS_CONCEDED * 6.0 / NULLIF(LEGAL_BALLS, 0), 2) AS ECONOMY_RATE\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE BOWLER = 'JJ Bumrah'\n  AND SEASON = 2020\n  AND PHASE = 'Powerplay'",
+      "last_problem": null,
+      "input_tokens": 29,
+      "output_tokens": 231,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0024639,
+      "latency_s": 1.87,
+      "tags": [
+        "medium",
+        "rate",
+        "phase-filter",
+        "name-format"
+      ]
+    },
+    {
+      "id": "q14",
+      "question": "In the middle overs of 2022, which batter had the highest dot ball percentage, minimum 150 balls faced?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    BALLS_FACED,\n    DOT_BALLS,\n    ROUND(100.0 * DOT_BALLS / NULLIF(BALLS_FACED, 0), 2) AS DOT_BALL_PCT\nFROM MARTS.BATTER_PHASE_STATS\nWHERE SEASON = 2022\n  AND PHASE = 'Middle'\n  AND BALLS_FACED >= 150\nQUALIFY RANK() OVER (ORDER BY DOT_BALLS / NULLIF(BALLS_FACED, 0) DESC) = 1\nORDER BY BATTER",
+      "last_problem": null,
+      "input_tokens": 43,
+      "output_tokens": 276,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0029419,
+      "latency_s": 2.14,
+      "tags": [
+        "medium",
+        "rate",
+        "threshold",
+        "phase-filter"
+      ]
+    },
+    {
+      "id": "q15",
+      "question": "Who had the best bowling average in 2017 among bowlers with at least 15 wickets?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH bowler_totals AS (\n    SELECT\n        BOWLER,\n        SUM(WICKETS) AS WICKETS,\n        SUM(RUNS_CONCEDED) AS RUNS_CONCEDED\n    FROM MARTS.BOWLER_PHASE_STATS\n    WHERE SEASON = 2017\n    GROUP BY BOWLER\n    HAVING SUM(WICKETS) >= 15\n)\nSELECT\n    BOWLER,\n    WICKETS,\n    RUNS_CONCEDED,\n    ROUND(RUNS_CONCEDED / NULLIF(WICKETS, 0), 2) AS BOWLING_AVERAGE\nFROM bowler_totals\nQUALIFY RANK() OVER (ORDER BY RUNS_CONCEDED / NULLIF(WICKETS, 0)) = 1\nORDER BY BOWLER",
+      "last_problem": null,
+      "input_tokens": 35,
+      "output_tokens": 363,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0037959,
+      "latency_s": 2.49,
+      "tags": [
+        "medium",
+        "rate",
+        "threshold"
+      ]
+    },
+    {
+      "id": "q16",
+      "question": "Across all seasons, which batter has the highest boundary percentage in the powerplay, minimum 500 balls faced?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    SUM(BALLS_FACED) AS BALLS_FACED,\n    SUM(BOUNDARIES) AS BOUNDARIES,\n    ROUND(100.0 * SUM(BOUNDARIES) / NULLIF(SUM(BALLS_FACED), 0), 2) AS BOUNDARY_PCT\nFROM MARTS.BATTER_PHASE_STATS\nWHERE PHASE = 'Powerplay'\nGROUP BY BATTER\nHAVING SUM(BALLS_FACED) >= 500\nQUALIFY RANK() OVER (ORDER BY SUM(BOUNDARIES) / NULLIF(SUM(BALLS_FACED), 0) DESC) = 1",
+      "last_problem": null,
+      "input_tokens": 44,
+      "output_tokens": 345,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0036339000000000002,
+      "latency_s": 2.72,
+      "tags": [
+        "medium",
+        "rate",
+        "threshold",
+        "phase-filter"
+      ]
+    },
+    {
+      "id": "q17",
+      "question": "Which season had the highest scoring rate in the death overs, measured as runs off the bat per over?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    SEASON,\n    SUM(RUNS) AS DEATH_RUNS_OFF_BAT,\n    SUM(BALLS_FACED) AS DEATH_BALLS_FACED,\n    ROUND(SUM(RUNS) * 6.0 / NULLIF(SUM(BALLS_FACED), 0), 2) AS RUNS_OFF_BAT_PER_OVER\nFROM MARTS.BATTER_PHASE_STATS\nWHERE PHASE = 'Death'\nGROUP BY SEASON\nQUALIFY RANK() OVER (ORDER BY SUM(RUNS) * 6.0 / NULLIF(SUM(BALLS_FACED), 0) DESC NULLS LAST) = 1\nORDER BY SEASON",
+      "last_problem": null,
+      "input_tokens": 36,
+      "output_tokens": 376,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0039279,
+      "latency_s": 2.53,
+      "tags": [
+        "hard",
+        "rate",
+        "phase-filter"
+      ]
+    },
+    {
+      "id": "q18",
+      "question": "What is Kohli's career strike rate in each phase of the innings?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n  PHASE,\n  SUM(RUNS) AS RUNS,\n  SUM(BALLS_FACED) AS BALLS_FACED,\n  ROUND(SUM(RUNS) * 100.0 / NULLIF(SUM(BALLS_FACED), 0), 2) AS STRIKE_RATE\nFROM MARTS.BATTER_PHASE_STATS\nWHERE BATTER = 'V Kohli'\nGROUP BY PHASE\nORDER BY CASE PHASE WHEN 'Powerplay' THEN 1 WHEN 'Middle' THEN 2 WHEN 'Death' THEN 3 END",
+      "last_problem": null,
+      "input_tokens": 27,
+      "output_tokens": 275,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0028999,
+      "latency_s": 1.99,
+      "tags": [
+        "hard",
+        "rate",
+        "group-by"
+      ]
+    },
+    {
+      "id": "q19",
+      "question": "How many batters scored at least 500 runs in the 2025 season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(*) AS BATTERS_WITH_500_PLUS_RUNS\nFROM (\n    SELECT BATTER\n    FROM MARTS.BATTER_PHASE_STATS\n    WHERE SEASON = 2025\n    GROUP BY BATTER\n    HAVING SUM(RUNS) >= 500\n) AS q",
+      "last_problem": null,
+      "input_tokens": 27,
+      "output_tokens": 156,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0017099,
+      "latency_s": 1.66,
+      "tags": [
+        "hard",
+        "count",
+        "subquery"
+      ]
+    },
+    {
+      "id": "q20",
+      "question": "How many bowlers have taken 20 or more wickets in a single season at least twice?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH season_wickets AS (\n    SELECT BOWLER, SEASON, SUM(WICKETS) AS WICKETS\n    FROM MARTS.BOWLER_PHASE_STATS\n    GROUP BY BOWLER, SEASON\n),\nrepeat_bowlers AS (\n    SELECT BOWLER\n    FROM season_wickets\n    WHERE WICKETS >= 20\n    GROUP BY BOWLER\n    HAVING COUNT(*) >= 2\n)\nSELECT COUNT(*) AS BOWLER_COUNT\nFROM repeat_bowlers",
+      "last_problem": null,
+      "input_tokens": 32,
+      "output_tokens": 256,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0027199,
+      "latency_s": 2.17,
+      "tags": [
+        "hard",
+        "count",
+        "subquery"
+      ]
+    },
+    {
+      "id": "q21",
+      "question": "Across the 2016 to 2020 seasons combined, which bowler took the most wickets in the death overs?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BOWLER,\n    SUM(WICKETS) AS DEATH_WICKETS,\n    SUM(LEGAL_BALLS) AS LEGAL_BALLS,\n    SUM(RUNS_CONCEDED) AS RUNS_CONCEDED\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE SEASON BETWEEN 2016 AND 2020\n  AND PHASE = 'Death'\nGROUP BY BOWLER\nQUALIFY RANK() OVER (ORDER BY SUM(WICKETS) DESC) = 1\nORDER BY BOWLER",
+      "last_problem": null,
+      "input_tokens": 40,
+      "output_tokens": 294,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0031159,
+      "latency_s": 2.15,
+      "tags": [
+        "hard",
+        "top-n",
+        "range-filter",
+        "phase-filter"
+      ]
+    },
+    {
+      "id": "q22",
+      "question": "How much higher is Andre Russell's career strike rate in the death overs than in the middle overs?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH phase_totals AS (\n    SELECT\n        SUM(CASE WHEN PHASE = 'Death' THEN RUNS END) AS death_runs,\n        SUM(CASE WHEN PHASE = 'Death' THEN BALLS_FACED END) AS death_balls,\n        SUM(CASE WHEN PHASE = 'Middle' THEN RUNS END) AS middle_runs,\n        SUM(CASE WHEN PHASE = 'Middle' THEN BALLS_FACED END) AS middle_balls\n    FROM MARTS.BATTER_PHASE_STATS\n    WHERE BATTER = 'AD Russell'\n      AND PHASE IN ('Middle', 'Death')\n)\nSELECT\n    death_balls,\n    death_runs,\n    ROUND(100.0 * death_runs / NULLIF(death_balls, 0), 2) AS death_strike_rate,\n    middle_balls,\n    middle_runs,\n    ROUND(100.0 * middle_runs / NULLIF(middle_balls, 0), 2) AS middle_strike_rate,\n    ROUND(100.0 * death_runs / NULLIF(death_balls, 0)\n        - 100.0 * middle_runs / NULLIF(middle_balls, 0), 2) AS strike_rate_difference\nFROM phase_totals",
+      "last_problem": null,
+      "input_tokens": 36,
+      "output_tokens": 524,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.005407899999999999,
+      "latency_s": 3.23,
+      "tags": [
+        "hard",
+        "rate",
+        "comparison"
+      ]
+    },
+    {
+      "id": "q23",
+      "question": "What is Kohli's highest score in a single innings?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT BATTER, RUNS, BALLS, MATCH_DATE, MATCH_ID\nFROM MARTS.BATTER_FORM\nWHERE BATTER = 'V Kohli'\nQUALIFY RANK() OVER (ORDER BY RUNS DESC) = 1\nORDER BY MATCH_DATE",
+      "last_problem": null,
+      "input_tokens": 22,
+      "output_tokens": 163,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0017699,
+      "latency_s": 1.65,
+      "tags": [
+        "medium",
+        "innings"
+      ]
+    },
+    {
+      "id": "q24",
+      "question": "What was Rohit Sharma's rolling five-innings strike rate after his most recent innings?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n  BATTER,\n  MATCH_DATE,\n  MATCH_ID,\n  RUNS,\n  BALLS,\n  ROLLING_SR_5\nFROM MARTS.BATTER_FORM\nWHERE BATTER = 'RG Sharma'\nORDER BY MATCH_DATE DESC, MATCH_ID DESC\nLIMIT 1",
+      "last_problem": null,
+      "input_tokens": 36,
+      "output_tokens": 198,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0021479,
+      "latency_s": 1.66,
+      "tags": [
+        "hard",
+        "innings",
+        "latest-row"
+      ]
+    },
+    {
+      "id": "q25",
+      "question": "How many centuries (innings of 100 or more runs) have been scored in IPL history?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(*) AS CENTURIES\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 100",
+      "last_problem": null,
+      "input_tokens": 33,
+      "output_tokens": 106,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0012219000000000002,
+      "latency_s": 1.5,
+      "tags": [
+        "medium",
+        "innings",
+        "count"
+      ]
+    },
+    {
+      "id": "q26",
+      "question": "Which batter has the most innings of 50 or more runs?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BATTER,\n    COUNT(*) AS FIFTY_PLUS_INNINGS\nFROM MARTS.BATTER_FORM\nWHERE RUNS >= 50\nGROUP BY BATTER\nQUALIFY RANK() OVER (ORDER BY COUNT(*) DESC) = 1\nORDER BY BATTER",
+      "last_problem": null,
+      "input_tokens": 24,
+      "output_tokens": 198,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0021239,
+      "latency_s": 1.84,
+      "tags": [
+        "medium",
+        "innings",
+        "top-n"
+      ]
+    },
+    {
+      "id": "q27",
+      "question": "How many different players did Chennai Super Kings use in the 2024 season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(DISTINCT PLAYER) AS PLAYERS_USED\nFROM MARTS.PLAYER_SEASONS\nWHERE SEASON = 2024\n  AND TEAM = 'Chennai Super Kings'\n  AND MATCHES > 0",
+      "last_problem": null,
+      "input_tokens": 29,
+      "output_tokens": 162,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0017739000000000001,
+      "latency_s": 1.62,
+      "tags": [
+        "medium",
+        "team"
+      ]
+    },
+    {
+      "id": "q28",
+      "question": "Who was Mumbai Indians' top run scorer in 2020?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH mi_players AS (\n    SELECT DISTINCT PLAYER\n    FROM MARTS.PLAYER_SEASONS\n    WHERE SEASON = 2020\n      AND TEAM = 'Mumbai Indians'\n)\nSELECT\n    b.BATTER,\n    SUM(b.RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS AS b\nINNER JOIN mi_players AS p\n    ON b.BATTER = p.PLAYER\nWHERE b.SEASON = 2020\nGROUP BY b.BATTER\nQUALIFY RANK() OVER (ORDER BY SUM(b.RUNS) DESC) = 1",
+      "last_problem": null,
+      "input_tokens": 28,
+      "output_tokens": 352,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0036719,
+      "latency_s": 2.75,
+      "tags": [
+        "hard",
+        "team",
+        "join"
+      ]
+    },
+    {
+      "id": "q29",
+      "question": "How many matches did MS Dhoni play for the Pune franchise?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    PLAYER,\n    SUM(MATCHES) AS MATCHES_FOR_PUNE\nFROM MARTS.PLAYER_SEASONS\nWHERE PLAYER = 'MS Dhoni'\n  AND TEAM ILIKE '%Pune%'\nGROUP BY PLAYER",
+      "last_problem": null,
+      "input_tokens": 28,
+      "output_tokens": 256,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0027119,
+      "latency_s": 2.14,
+      "tags": [
+        "hard",
+        "team",
+        "franchise-rename"
+      ]
+    },
+    {
+      "id": "q30",
+      "question": "Which team did Jasprit Bumrah play for in 2023?",
+      "correct": true,
+      "first_try_correct": false,
+      "retries": 1,
+      "ran": true,
+      "predicted_sql": "SELECT SEASON, TEAM, PLAYER, MATCHES\nFROM MARTS.PLAYER_SEASONS\nWHERE PLAYER = 'JJ Bumrah'\n  AND SEASON = 2023\nORDER BY TEAM",
+      "last_problem": "The query ran but returned no data (0 rows, or only NULLs, which is what an aggregate over zero matching rows gives). Check name spellings (Cricsheet format, use ILIKE), PHASE values ('Powerplay', 'Middle', 'Death'), seasons, and HAVING thresholds.",
+      "input_tokens": 435,
+      "output_tokens": 383,
+      "cache_read_tokens": 1918,
+      "cost_usd": 0.0048918,
+      "latency_s": 3.46,
+      "tags": [
+        "hard",
+        "team",
+        "empty-answer"
+      ]
+    },
+    {
+      "id": "q31",
+      "question": "How many runs did Hardik Pandya score in 2024?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    SEASON,\n    BATTER,\n    SUM(RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS\nWHERE SEASON = 2024\n  AND BATTER = 'HH Pandya'\nGROUP BY SEASON, BATTER",
+      "last_problem": null,
+      "input_tokens": 25,
+      "output_tokens": 188,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0020259,
+      "latency_s": 1.83,
+      "tags": [
+        "hard",
+        "name-ambiguity"
+      ]
+    },
+    {
+      "id": "q32",
+      "question": "How many different players have played for the Delhi franchise in IPL history?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(DISTINCT PLAYER) AS DELHI_PLAYERS\nFROM MARTS.PLAYER_SEASONS\nWHERE TEAM IN ('Delhi Daredevils', 'Delhi Capitals')\n  AND MATCHES > 0",
+      "last_problem": null,
+      "input_tokens": 27,
+      "output_tokens": 207,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0022199,
+      "latency_s": 1.71,
+      "tags": [
+        "hard",
+        "team",
+        "franchise-rename"
+      ]
+    },
+    {
+      "id": "q33",
+      "question": "In how many seasons has Virat Kohli played for Royal Challengers?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT COUNT(DISTINCT SEASON) AS SEASONS_PLAYED\nFROM MARTS.PLAYER_SEASONS\nWHERE PLAYER = 'V Kohli'\n  AND TEAM ILIKE 'Royal Challengers%'\n  AND MATCHES > 0",
+      "last_problem": null,
+      "input_tokens": 30,
+      "output_tokens": 187,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0020259,
+      "latency_s": 1.6,
+      "tags": [
+        "hard",
+        "team",
+        "franchise-rename"
+      ]
+    },
+    {
+      "id": "q34",
+      "question": "Who has scored the most runs for the Punjab franchise across its whole history?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH punjab_players AS (\n    SELECT DISTINCT SEASON, PLAYER\n    FROM MARTS.PLAYER_SEASONS\n    WHERE TEAM IN ('Kings XI Punjab', 'Punjab Kings')\n)\nSELECT\n    b.BATTER,\n    SUM(b.RUNS) AS TOTAL_RUNS\nFROM MARTS.BATTER_PHASE_STATS AS b\nINNER JOIN punjab_players AS p\n    ON p.SEASON = b.SEASON\n    AND p.PLAYER = b.BATTER\nGROUP BY b.BATTER\nQUALIFY RANK() OVER (ORDER BY SUM(b.RUNS) DESC) = 1\nORDER BY b.BATTER",
+      "last_problem": null,
+      "input_tokens": 30,
+      "output_tokens": 490,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0050558999999999995,
+      "latency_s": 3.51,
+      "tags": [
+        "hard",
+        "team",
+        "join",
+        "franchise-rename"
+      ]
+    },
+    {
+      "id": "q35",
+      "question": "Among batters with at least 2000 career runs, who has the highest strike rate?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH career AS (\n    SELECT\n        BATTER,\n        SUM(RUNS) AS CAREER_RUNS,\n        SUM(BALLS_FACED) AS CAREER_BALLS\n    FROM MARTS.BATTER_PHASE_STATS\n    GROUP BY BATTER\n    HAVING SUM(RUNS) >= 2000\n)\nSELECT\n    BATTER,\n    CAREER_RUNS,\n    CAREER_BALLS,\n    ROUND(CAREER_RUNS * 100.0 / NULLIF(CAREER_BALLS, 0), 2) AS STRIKE_RATE\nFROM career\nQUALIFY RANK() OVER (ORDER BY CAREER_RUNS * 100.0 / NULLIF(CAREER_BALLS, 0) DESC) = 1",
+      "last_problem": null,
+      "input_tokens": 31,
+      "output_tokens": 361,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0037679000000000002,
+      "latency_s": 2.58,
+      "tags": [
+        "hard",
+        "rate",
+        "threshold"
+      ]
+    },
+    {
+      "id": "q36",
+      "question": "What percentage of all runs off the bat in 2024 were scored in the death overs?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n  ROUND(100.0 * SUM(CASE WHEN PHASE = 'Death' THEN RUNS ELSE 0 END) / NULLIF(SUM(RUNS), 0), 2) AS DEATH_OVERS_RUN_PCT\nFROM MARTS.BATTER_PHASE_STATS\nWHERE SEASON = 2024",
+      "last_problem": null,
+      "input_tokens": 32,
+      "output_tokens": 163,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0017899,
+      "latency_s": 1.6,
+      "tags": [
+        "hard",
+        "share"
+      ]
+    },
+    {
+      "id": "q37",
+      "question": "How many different franchises has Dinesh Karthik played for? Count a renamed franchise once.",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    COUNT(DISTINCT CASE\n        WHEN TEAM IN ('Delhi Daredevils', 'Delhi Capitals') THEN 'Delhi Capitals'\n        WHEN TEAM IN ('Kings XI Punjab', 'Punjab Kings') THEN 'Punjab Kings'\n        WHEN TEAM IN ('Royal Challengers Bangalore', 'Royal Challengers Bengaluru') THEN 'Royal Challengers Bengaluru'\n        WHEN TEAM IN ('Rising Pune Supergiant', 'Rising Pune Supergiants') THEN 'Rising Pune Supergiants'\n        ELSE TEAM\n    END) AS FRANCHISE_COUNT\nFROM MARTS.PLAYER_SEASONS\nWHERE PLAYER = 'KD Karthik'",
+      "last_problem": null,
+      "input_tokens": 36,
+      "output_tokens": 507,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.005237899999999999,
+      "latency_s": 3.16,
+      "tags": [
+        "hard",
+        "team",
+        "franchise-rename"
+      ]
+    },
+    {
+      "id": "q38",
+      "question": "Which bowler conceded the most runs in a single season, in which season, and how many?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    BOWLER,\n    SEASON,\n    SUM(RUNS_CONCEDED) AS TOTAL_RUNS_CONCEDED\nFROM MARTS.BOWLER_PHASE_STATS\nGROUP BY BOWLER, SEASON\nQUALIFY RANK() OVER (ORDER BY SUM(RUNS_CONCEDED) DESC) = 1\nORDER BY SEASON, BOWLER",
+      "last_problem": null,
+      "input_tokens": 31,
+      "output_tokens": 200,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0021579,
+      "latency_s": 1.94,
+      "tags": [
+        "hard",
+        "top-n",
+        "group-by"
+      ]
+    },
+    {
+      "id": "q39",
+      "question": "In which season did Bumrah have his best death-over economy, with at least 60 legal death balls that season?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "SELECT\n    SEASON,\n    BOWLER,\n    SUM(LEGAL_BALLS) AS LEGAL_BALLS,\n    SUM(RUNS_CONCEDED) AS RUNS_CONCEDED,\n    ROUND(SUM(RUNS_CONCEDED) * 6.0 / NULLIF(SUM(LEGAL_BALLS), 0), 2) AS DEATH_ECONOMY\nFROM MARTS.BOWLER_PHASE_STATS\nWHERE BOWLER = 'JJ Bumrah'\n  AND PHASE = 'Death'\nGROUP BY SEASON, BOWLER\nHAVING SUM(LEGAL_BALLS) >= 60\nQUALIFY RANK() OVER (ORDER BY SUM(RUNS_CONCEDED) * 6.0 / NULLIF(SUM(LEGAL_BALLS), 0)) = 1\nORDER BY SEASON",
+      "last_problem": null,
+      "input_tokens": 38,
+      "output_tokens": 404,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.004211899999999999,
+      "latency_s": 2.79,
+      "tags": [
+        "hard",
+        "rate",
+        "threshold",
+        "group-by"
+      ]
+    },
+    {
+      "id": "q40",
+      "question": "What was Kohli's strike rate in the season he scored the most runs?",
+      "correct": true,
+      "first_try_correct": true,
+      "retries": 0,
+      "ran": true,
+      "predicted_sql": "WITH season_totals AS (\n    SELECT\n        SEASON,\n        SUM(RUNS) AS RUNS,\n        SUM(BALLS_FACED) AS BALLS_FACED\n    FROM MARTS.BATTER_PHASE_STATS\n    WHERE BATTER = 'V Kohli'\n    GROUP BY SEASON\n)\nSELECT\n    SEASON,\n    RUNS,\n    BALLS_FACED,\n    ROUND(RUNS * 100.0 / NULLIF(BALLS_FACED, 0), 2) AS STRIKE_RATE\nFROM season_totals\nQUALIFY RANK() OVER (ORDER BY RUNS DESC) = 1\nORDER BY SEASON",
+      "last_problem": null,
+      "input_tokens": 28,
+      "output_tokens": 300,
+      "cache_read_tokens": 959,
+      "cost_usd": 0.0031519,
+      "latency_s": 2.24,
+      "tags": [
+        "hard",
+        "multi-step"
+      ]
+    }
+  ]
+}
